@@ -2,181 +2,295 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>🎵 Music NFT Marketplace</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-
-  <!-- Blockchain SDKs -->
-  <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.30.2/lib/index.iife.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/web3@latest/dist/web3.min.js"></script>
-  <script src="https://unpkg.com/@emurgo/cardano-serialization-lib-browser/cardano_serialization_lib.min.js"></script>
+  <title>🛒 Music NFT Marketplace</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+  <style>
+    :root {
+      --red: #b30000;
+      --gold: #ffd700;
+      --pink: #e61cb2;
+      --blue: #1bb8e7;
+      --orange: #ff7800;
+      --dark: #181818;
+      --deep: #0d0b0b;
+      --border-radius: 18px;
+      --bar-bg: linear-gradient(90deg,#232313 82%, #ffd70009 100%);
+      --card-bg: rgba(255,215,0,0.045);
+      --card-shadow: 0 8px 20px rgba(40,0,0,0.13);
+    }
+    html, body {margin: 0; padding: 0; background: linear-gradient(120deg, #181818 70%, #450505 100%); color: var(--gold); font-family: 'Segoe UI', SegoeUI, Arial, sans-serif; min-height: 100vh;}
+    a { color: var(--gold);}
+    header {background: rgba(0,0,0,0.18); border-radius: 0 0 28px 28px; padding: 1.1em 1em 0.5em 1em; box-shadow: 0 6px 32px #00000042; margin-bottom: 2em; position: relative;}
+    header h2 { text-align: center; font-size: 2.1em; margin-bottom: 0.17em; font-weight: 700; color: var(--gold); text-shadow: 0 0 18px #ffd70099;}
+    header .subtitle {text-align: center; color: #ffe066; font-size: 1.09em; margin-bottom: 1.1em; margin-top: 0.16em; letter-spacing: 0.02em;}
+    .rewards-bar {margin: 0 auto 1.1em auto; display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 0.72em; justify-content: center; align-items: flex-end; max-width: 100vw; background: var(--bar-bg); border-radius: var(--border-radius); box-shadow: 0 2px 22px #ffd70021; border: 2.1px solid #ffd700cc; padding: 0.62em 0.8em 0.38em 0.8em; scrollbar-width: none;-ms-overflow-style: none;}
+    .rewards-bar::-webkit-scrollbar {display: none;}
+    .reward-chip {display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 54px; max-width: 90px; margin: 0 0.05em; padding: 0.14em 0.1em 0.26em 0.1em; background: none; border: none; font-size: 1em; cursor:pointer; position:relative; border-radius: 13px; box-shadow:0 2px 14px #ffd70010; transition: transform .15s, box-shadow .15s;}
+    .reward-chip:hover, .reward-chip:focus {transform: scale(1.09); box-shadow:0 4px 28px #ffd700c0, 0 2px 18px #e7b3ff31; z-index:2;}
+    .reward-chip .emoji { font-size: 1.52em; margin-bottom: 0.01em; filter: drop-shadow(0 0 8px #ffd70063); animation: pulseGlow 1.6s infinite alternate;}
+    .reward-chip.rare .emoji { color:var(--pink);}
+    .reward-chip.unique .emoji { color:var(--blue);}
+    .reward-chip.zorg .emoji { color:var(--orange);}
+    .reward-chip .label { font-size: 1em; font-weight: 600; color: #ffd700; margin: 0.09em 0 0.11em 0; white-space: nowrap; text-align:center;}
+    .reward-chip .supply-box {background: linear-gradient(90deg, #fffbe6 50%, #ffd700 100%); color: #b30000; border-radius: 9px; box-shadow: 0 2px 12px #ffd70040; font-weight: bold; padding: 0.21em 0.92em 0.17em 0.92em; font-size: 1.01em; margin-top: 0.05em; min-width: 34px; text-align: center; border:2px solid #ffd70066; animation: supplyGlow 2s infinite alternate;}
+    @keyframes pulseGlow {from { filter: drop-shadow(0 0 8px #ffd70070);}to { filter: drop-shadow(0 0 18px #ffd700de);}}
+    @keyframes supplyGlow {from { box-shadow: 0 2px 12px #ffd70023;}to { box-shadow: 0 0 20px #ffd70090, 0 2px 12px #ffd70023;}}
+    .main-container { max-width: 1000px; margin: 2em auto; padding: 0 1.1em;}
+    .market-listings h3 {margin-top: 1.15em; text-align: left;}
+    #listing-container {margin: 1em 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.3em;}
+    .nft-card {background: var(--card-bg); border: 2.2px solid #ffd700c5; border-radius: 16px; box-shadow: var(--card-shadow); padding: 1.1em 1em 1em 1em; display: flex; flex-direction: column; align-items: center; min-height: 400px; position: relative; overflow: hidden; transition: box-shadow .13s, transform .12s; cursor:pointer;}
+    .nft-card:hover, .nft-card:focus { box-shadow: 0 2px 22px #ffd700bd, 0 0 26px #e61cb277; z-index:2; transform:scale(1.04);}
+    .nft-card .badge {position: absolute; top: 13px; right: 13px; background: #ffd700; color: #b30000; padding: 0.21em 0.73em; border-radius: 10px; font-weight: bold; font-size: 1.01em; box-shadow: 0 2px 8px #ffd70041; letter-spacing: 0.03em;}
+    .nft-card h4 { font-size: 1.21em; margin-bottom: 0.17em; margin-top:0.17em; letter-spacing:0.01em;text-align:center;}
+    .nft-layer-stack {width:100%;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;margin-bottom:0.5em;}
+    .nft-layer-stack .video-bg {position:absolute;top:0;left:0;width:100%;height:220px;z-index:1;object-fit:cover;border-radius:13px;pointer-events:none;}
+    .nft-layer-stack model-viewer {width:100%;min-height:200px;height:220px;position:relative;z-index:2;background:rgba(0,0,0,0.04);border-radius:10px;}
+    .nft-layer-stack video:not(.video-bg) {width:100%;max-height:180px;border-radius:11px;z-index:3;margin-top:8px;}
+    .nft-layer-stack audio {width:98%;margin:10px 0 0 0;z-index:4;}
+    .nft-layer-stack img {width:96%;max-height:160px;object-fit:contain;margin-top:8px;border-radius:8px;z-index:4;}
+    .nft-desc {color:#ffeec8;font-size:1.02em;text-align:center;margin:0.18em 0 0.3em 0;}
+    .nft-card .supply { color: #ffd700; font-size: 1.04em; margin-bottom:0.12em; font-weight: bold;}
+    .nft-card .price { font-size: 1em; margin: 0.17em 0;}
+    .nft-card button { background: #b30000; color: var(--gold); border: 2px solid var(--gold); border-radius: 8px; padding: 0.5em 1.1em; font-size: 1em; font-weight: bold; cursor: pointer; margin-top: 0.22em; box-shadow: 0 1px 8px #ffd70019; transition: background 0.16s;}
+    .nft-card button:active, .nft-card button:focus {background: #7c0a02;}
+    .nft-card hr {width:90%;border-color: #ffd7002e;margin:1em 0 0.4em 0;}
+    /* Mint Section */
+    .mint-section {background: linear-gradient(120deg,#181818 85%, #ffd70013 100%); border-radius: var(--border-radius); border: 2.2px solid #ffd700bb; box-shadow: 0 2px 22px #ffd7001c; padding: 2em 1.1em 1.5em 1.1em; margin: 2em 0 2em 0; max-width: 700px; margin-left: auto; margin-right: auto; text-align: center; position: relative;}
+    .mint-section h3 { font-size: 1.21em; margin-bottom: 0.6em; color: #ffd700; text-shadow: 0 0 8px #ffd70018;}
+    .mint-section label {font-weight: 500;display:block;margin:1.06em 0 0.19em 0;}
+    .mint-section input, .mint-section select {width: 92%; font-size: 1.04em; border-radius: 8px; border: 1.6px solid #ffd70088; padding: 0.65em 0.95em; margin-bottom: 0.75em; background: #232323; color: #ffd700; outline: none; box-shadow: 0 1px 7px #ffd7000a; transition: border .14s;}
+    .mint-upload-row { display: flex; gap: 1em; justify-content: center; margin: 1.1em 0 1em 0; flex-wrap: wrap;}
+    .mint-upload-cell {text-align:center;}
+    .mint-preview {margin-top:0.25em;}
+    .mint-preview audio,.mint-preview video {max-width:120px;}
+    .mint-preview img {max-width:66px;max-height:66px;border-radius:8px;}
+    .mint-preview model-viewer {width:72px;height:72px;border-radius:8px;background:#232;}
+    .mint-btns {margin-top: 1em;}
+    .mint-section button {background: #b30000; color: var(--gold); border: 2px solid var(--gold); border-radius: 9px; padding: 0.57em 1.25em; font-size: 1.1em; font-weight: bold; cursor: pointer; margin: 0 0.5em; box-shadow: 0 1px 8px #ffd70016; transition: background 0.18s;}
+    .mint-section button:disabled {background:#333;opacity:0.55;cursor:not-allowed;}
+    .mint-section button:hover:not(:disabled) {background: #7c0a02;}
+    .mint-status {margin:1.1em 0 0 0; color: #ffe066; font-size:1.01em; min-height:1.6em;}
+    .mint-ready {display:inline-flex; align-items:center; gap:0.7em; color:var(--gold); font-weight:bold; font-size:1.17em; position:absolute; right:25px; top:20px; background:rgba(35,35,35,0.89); border:1.6px solid var(--gold); border-radius:10px; padding:0.24em 0.95em; box-shadow:0 2px 9px #ffd70022; z-index:5; letter-spacing:0.02em; animation: readyPop 0.45s;}
+    @keyframes readyPop { 0%{transform:scale(0.6);} 75%{transform:scale(1.11);} 100%{transform:scale(1);} }
+    .dapp-list {display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.13em; margin: 2em 0 0.7em 0; padding: 0;}
+    .dapp-card {background: linear-gradient(120deg, #232323 80%, #ffd7000b 100%); border: 2.1px solid var(--gold); padding: 1.13em 1em; border-radius: 14px; box-shadow: 0 2px 12px #ffd70014; text-align: center; transition: box-shadow .13s, transform .14s; cursor:pointer;}
+    .dapp-card:hover, .dapp-card:focus { box-shadow:0 3px 18px #ffd700b6, 0 1px 10px #e61cb238; z-index:2; transform:scale(1.045);}
+    .dapp-card b { color: var(--gold); font-size:1.11em;}
+    .dapp-card div { color:#ffe066; font-size:0.99em; margin:7px 0 11px 0;}
+    .dapp-card a { display:inline-block; padding:7px 22px; margin-top:6px; background:var(--gold); color:var(--red); font-weight:700; border-radius:7px; text-decoration:none; border:1.5px solid var(--red);}
+    .dapp-card a:hover { background:#fffbe6; color:#b30000;}
+    @media (max-width: 750px) {.main-container { padding: 0 0.18em;} .nft-card, .mint-section { min-height:unset; } #listing-container { grid-template-columns: 1fr; } .rewards-bar {padding: 0.22em 0.11em;}}
+    @media (max-width: 490px) {.reward-chip { min-width:34px; max-width:54px; font-size:0.89em;} .nft-card {min-height:unset;}}
+  </style>
 </head>
 <body>
-  <!-- 🔙 Back Navigation -->
-  <a href="/">⬅ Back</a>
-  <h2>🛒 Music NFT Marketplace</h2>
-  <p>Connect your wallet and explore or list music NFTs.</p>
-
-  <!-- 🔌 Wallet Connection -->
-  <section class="wallets">
-    <h3>🔌 Connect Your Wallet</h3>
-    <button onclick="connectPhantom()">Phantom (Solana)</button>
-    <button onclick="connectMetamask()">MetaMask (Ethereum/BNB)</button>
-    <button onclick="connectNami()">Nami (Cardano)</button>
-    <div id="wallet-address" style="margin-top: 10px;"></div>
-  </section>
-
-  <hr>
-
-  <!-- 📤 Upload Form -->
-  <section class="upload-section">
-    <h3>📤 Upload New Music NFT</h3>
-    <form id="upload-form" enctype="multipart/form-data">
-      <label for="title">Track Title:</label><br>
-      <input type="text" name="title" id="title" required><br><br>
-
-      <label for="file">Audio File (MP3/WAV):</label><br>
-      <input type="file" name="file" id="file" accept=".mp3,.wav" required><br><br>
-
-      <button type="submit">Upload</button>
-    </form>
-  </section>
-
-  <hr>
-
-  <!-- 🎧 NFT Listings -->
-  <section class="market-listings">
-    <h3>🎧 Available Tracks</h3>
-    <div id="listing-container">Loading...</div>
-  </section>
-
-  <!-- 🚀 Marketplace Script -->
+  <header>
+    <a href="/" style="font-size:1.15em;">⬅ Back</a>
+    <h2>🛒 Music NFT Marketplace</h2>
+    <div class="subtitle">Connect your wallet, browse rewards, and buy or mint layered NFT rewards!</div>
+    <div class="rewards-bar" id="rewards-bar"></div>
+  </header>
+  <div class="main-container">
+    <!-- MARKETPLACE ITEMS -->
+    <section class="market-listings">
+      <h3>🎧 Available Layered NFTs & Quest Rewards</h3>
+      <div id="listing-container">Loading...</div>
+    </section>
+    <!-- MINT LAYERED NFT -->
+    <section class="mint-section" id="mint-section">
+      <h3>🪙 Mint Your Layered NFT</h3>
+      <form id="mint-form" autocomplete="off">
+        <label for="mintTitle">🎧 NFT Title:</label>
+        <input id="mintTitle" placeholder="e.g. My Audio Mix" required>
+        <label for="mintQty">🔁 Quantity:</label>
+        <input id="mintQty" type="number" min="1" max="25" value="1" required>
+        <label for="mintChain">🌐 Chain:</label>
+        <select id="mintChain" required>
+          <option value="ethereum">Ethereum</option>
+          <option value="solana">Solana</option>
+          <option value="bsc">BNB Chain</option>
+          <option value="cardano">Cardano</option>
+          <option value="zorg">ZORG</option>
+          <option value="rednode">REDNODE</option>
+        </select>
+        <label for="mintWallet">📬 Wallet Address:</label>
+        <input id="mintWallet" placeholder="Paste destination wallet..." required>
+        <label for="mintPolicy">📜 Contract / Policy (optional):</label>
+        <input id="mintPolicy" placeholder="(Optional)">
+        <div class="mint-upload-row">
+          <div class="mint-upload-cell">
+            <label>Audio<br><input type="file" id="mintAudio" accept="audio/*"></label>
+            <div class="mint-preview" id="mintAudioPreview"></div>
+          </div>
+          <div class="mint-upload-cell">
+            <label>Video<br><input type="file" id="mintVideo" accept="video/*"></label>
+            <div class="mint-preview" id="mintVideoPreview"></div>
+          </div>
+          <div class="mint-upload-cell">
+            <label>3D Model<br><input type="file" id="mintGLB" accept=".glb,.gltf"></label>
+            <div class="mint-preview" id="mintGLBPreview"></div>
+          </div>
+          <div class="mint-upload-cell">
+            <label>Image<br><input type="file" id="mintImage" accept="image/*"></label>
+            <div class="mint-preview" id="mintImagePreview"></div>
+          </div>
+        </div>
+        <div class="mint-btns">
+          <button type="submit" id="mintConfirm" disabled>Mint NFT</button>
+        </div>
+        <div class="mint-status" id="mint-modal-status"></div>
+      </form>
+      <div class="mint-ready" id="mintReadyIcon" style="display:none;">
+        <span class="mint-emoji">🟡</span>
+        <b>:mint:</b> Ready!
+      </div>
+    </section>
+    <!-- DAPP LAUNCHER (6 Tiles) -->
+    <div class="dapp-list">
+      <div class="dapp-card"><b>Voice Changer</b><div>Real-time audio manipulation and live effects.</div><a href="/voice-changer">Launch</a></div>
+      <div class="dapp-card"><b>NFT Viewer</b><div>View your NFTs with filters by collection, chain, and type.</div><a href="/nft-viewer">Launch</a></div>
+      <div class="dapp-card"><b>Token Mixer</b><div>DAW-style multi-track NFT/audio mixing, stretch, crop, mint.</div><a href="/token-mixer">Launch</a></div>
+      <div class="dapp-card"><b>Quest Board</b><div>Earn rewards, badges, and mixer tokens by completing quests.</div><a href="/quests">Launch</a></div>
+      <div class="dapp-card"><b>Analytics</b><div>Marketplace stats and user insights across all dapps.</div><a href="/analytics">Launch</a></div>
+      <div class="dapp-card"><b>Subscriptions</b><div>Manage token-gated access and notifications.</div><a href="/subscriptions">Launch</a></div>
+    </div>
+    <footer>
+      <p style="text-align:center;margin:2.2em 0 0.2em 0;color:#ffcc70;font-size:1em;">
+        © 2025 ChainES Labs — Red &amp; Gold Edition
+      </p>
+    </footer>
+  </div>
   <script>
-    let connectedWallet = null;
-    let currentChain = "ethereum";
-
-    // === Wallet Connections ===
-    async function connectPhantom() {
-      if (window.solana?.isPhantom) {
-        const resp = await window.solana.connect();
-        connectedWallet = resp.publicKey.toString();
-        currentChain = "solana";
-        displayWallet();
-        loadListings();
-      } else {
-        alert("Phantom Wallet not found.");
-      }
+    // Rewards Bar
+    const REWARDS = [
+      {id:'rare', emoji:'💠', label:"Rare", live:5, class:'rare'},
+      {id:'unique', emoji:'🦄', label:"Unique", live:1, class:'unique'},
+      {id:'zorg', emoji:'🚀', label:"AMPED ZORG", live:2, class:'zorg'},
+      {id:'voice',  emoji:'🎤', label:"Voice", live:18},
+      {id:'beat',   emoji:'🥁', label:"Beat", live:21},
+      {id:'fx',     emoji:'✨', label:"FX", live:15},
+      {id:'melody', emoji:'🎶', label:"Melody", live:11},
+      {id:'bass',   emoji:'🎸', label:"Bass", live:13},
+      {id:'custom', emoji:'🧩', label:"Custom", live:10}
+    ];
+    function renderRewardsBar() {
+      const bar = document.getElementById('rewards-bar');
+      bar.innerHTML = REWARDS.map(r =>
+        `<div class="reward-chip${r.class ? ' '+r.class : ''}">
+          <span class="emoji">${r.emoji}</span>
+          <span class="label">${r.label}</span>
+          <span class="supply-box">${r.live}</span>
+        </div>`
+      ).join("");
     }
+    renderRewardsBar();
 
-    async function connectMetamask() {
-      if (window.ethereum) {
-        const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
-        connectedWallet = accounts[0];
-        currentChain = "ethereum";
-        displayWallet();
-        loadListings();
-      } else {
-        alert("MetaMask not found.");
-      }
-    }
-
-    async function connectNami() {
-      if (window.cardano?.nami) {
-        const api = await window.cardano.nami.enable();
-        const addr = await api.getUsedAddresses();
-        connectedWallet = addr[0];
-        currentChain = "cardano";
-        displayWallet();
-        loadListings();
-      } else {
-        alert("Nami Wallet not found.");
-      }
-    }
-
-    function displayWallet() {
-      const shortAddr = connectedWallet.slice(0, 10) + "...";
-      document.getElementById("wallet-address").innerText =
-        `🟢 Connected: ${shortAddr} (${currentChain.toUpperCase()})`;
-    }
-
-    // === Upload Music Track ===
-    document.getElementById("upload-form").addEventListener("submit", async function (e) {
-      e.preventDefault();
-      if (!connectedWallet) {
-        alert("Please connect your wallet first.");
-        return;
-      }
-
-      const form = new FormData(this);
-      form.append("wallet", connectedWallet);
-
-      try {
-        const res = await fetch("/marketplace/api/upload", {
-          method: "POST",
-          body: form
-        });
-
-        const data = await res.json();
-        alert(data.message || "Upload complete.");
-        loadListings();
-      } catch (err) {
-        console.error("Upload failed:", err);
-        alert("Error uploading file.");
-      }
-    });
-
-    // === Load Listings ===
+    // NFT Cards
     async function loadListings() {
       const container = document.getElementById("listing-container");
-      container.innerHTML = "Loading...";
+      container.innerHTML = "";
+      const items = [
+        {id:1, title:"Rare Gold NFT", badge:"Rare", img_url:"https://cdn.pixabay.com/photo/2017/07/13/10/39/gold-2493529_1280.jpg", desc:"A super-rare layered NFT collectible, sparkling in digital gold.", price:"1.2 ETH", supply:2},
+        {id:2, title:"Unique Super NFT", badge:"Unique", video_url:"https://www.w3schools.com/html/mov_bbb.mp4", desc:"Ultra unique! One-of-one NFT with animated video.", price:"5.7 SOL", supply:1},
+        {id:3, title:"Bass Drop Challenge", badge:"Bass", audio_url:"https://cdn.pixabay.com/audio/2022/12/19/audio_12f82b160a.mp3", img_url:"https://cdn.pixabay.com/photo/2016/10/23/21/10/bass-guitar-1766203_1280.jpg", desc:"Lay down the bass! Audio NFT with image artwork.", price:"0.5 ETH", supply:12},
+        {id:4, title:"Vocal Power", badge:"Voice", audio_url:"https://cdn.pixabay.com/audio/2022/08/20/audio_128bfa0bd1.mp3", img_url:"https://cdn.pixabay.com/photo/2014/08/13/20/14/microphone-416992_1280.jpg", desc:"Vocals unleashed! NFT includes vocal sample and mic artwork.", price:"0.3 ETH", supply:8},
+        {id:5, title:"FX Wizard", badge:"FX", video_url:"https://www.w3schools.com/html/movie.mp4", desc:"Epic FX video magic. Layered for DAW or quest!", price:"0.6 ETH", supply:14},
+        {id:6, title:"Melody Maker", badge:"Melody", audio_url:"https://cdn.pixabay.com/audio/2022/10/16/audio_124eaa9bcd.mp3", img_url:"https://cdn.pixabay.com/photo/2017/01/13/19/38/piano-1975676_1280.jpg", desc:"Melody composer! Piano sample NFT with 1-of-1 image.", price:"0.7 ETH", supply:7},
+        {id:7, title:"Drum Kit NFT", badge:"Beat", audio_url:"https://cdn.pixabay.com/audio/2022/10/16/audio_125508c09b.mp3", img_url:"https://cdn.pixabay.com/photo/2015/07/17/22/43/drums-849026_1280.jpg", desc:"Hit the drums! Percussion NFT with real kit artwork.", price:"0.2 ETH", supply:19},
+        {id:8, title:"Rare FX", badge:"FX", video_url:"https://cdn.pixabay.com/video/2023/03/14/157427-813107898_large.mp4", desc:"Rare FX video for collectors and mixers.", price:"0.6 SOL", supply:1},
+        {id:9, title:"Unique 3D NFT", badge:"Unique", glb_url:"https://modelviewer.dev/shared-assets/models/Astronaut.glb", desc:"3D model NFT! Limited edition astronaut collectible.", price:"0.5 SOL", supply:4},
+        {id:10, title:"Rocket Zorg NFT", badge:"ZORG", video_bg:"https://assets.mixkit.co/videos/preview/mixkit-rocket-flying-in-space-1624-large.mp4", glb_url:"https://modelviewer.dev/shared-assets/models/rocket.glb", desc:"Layered rocket NFT: flying video background and interactive Zorg rocket 3D model!", price:"3.3 ZORG", supply:7}
+      ];
+      items.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "nft-card";
+        div.innerHTML = `
+          ${item.badge ? `<span class="badge">${item.badge}</span>` : ""}
+          <h4>${item.title}</h4>
+          <div class="nft-layer-stack">
+            ${item.video_bg ? `<video class="video-bg" src="${item.video_bg}" autoplay loop muted playsinline></video>` : ""}
+            ${item.glb_url ? `<model-viewer src="${item.glb_url}" auto-rotate camera-controls></model-viewer>` : ""}
+            ${item.video_url && !item.video_bg ? `<video src="${item.video_url}" controls autoplay muted loop playsinline></video>` : ""}
+            ${item.img_url ? `<img src="${item.img_url}"/>` : ""}
+            ${item.audio_url ? `<audio controls src="${item.audio_url}"></audio>` : ""}
+          </div>
+          ${item.desc ? `<div class="nft-desc">${item.desc}</div>` : ""}
+          <div class="supply">☢️ Supply: <b>${item.supply}</b></div>
+          <div class="price">💲 ${item.price||'0'}</div>
+          <button onclick="alert('Buy ${item.title}')">Buy</button>
+          <hr>
+        `;
+        container.appendChild(div);
+      });
+    }
+    loadListings();
 
-      try {
-        const res = await fetch("/marketplace/api/items");
-        const items = await res.json();
-
-        container.innerHTML = "";
-        if (items.length === 0) {
-          container.innerHTML = "<p>No tracks available.</p>";
-          return;
-        }
-
-        items.forEach(item => {
-          const div = document.createElement("div");
-          div.style.marginBottom = "20px";
-
-          let media = "";
-          if (item.type === "audio") {
-            media = `<audio controls src="${item.media_url}"></audio>`;
-          } else if (item.type === "glb") {
-            media = `<model-viewer src="${item.media_url}" auto-rotate camera-controls></model-viewer>`;
-          } else if (item.type === "video") {
-            media = `<video src="${item.media_url}" autoplay muted loop playsinline></video>`;
-          } else {
-            media = `<img src="${item.media_url}" alt="${item.title}" style="width:100%;border-radius:10px;" />`;
-          }
-
-          div.innerHTML = `
-            <h4>${item.title}</h4>
-            ${media}
-            <p>💲 Price: ${item.price} ${item.chain.toUpperCase()}</p>
-            <button onclick="buyTrack('${item.id}', '${item.chain}')">Buy</button>
-            <hr>
-          `;
-          container.appendChild(div);
-        });
-
-      } catch (err) {
-        console.error("Fetch error:", err);
-        container.innerHTML = "<p>Error loading items.</p>";
+    // Mint Section Logic
+    function showPreview(fileInput, previewId, type) {
+      const preview = document.getElementById(previewId);
+      preview.innerHTML = '';
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      if (type === 'audio') {
+        preview.innerHTML = `<audio controls src="${url}"></audio>`;
+      } else if (type === 'video') {
+        preview.innerHTML = `<video controls src="${url}" style="max-width:110px;max-height:70px;"></video>`;
+      } else if (type === 'glb') {
+        preview.innerHTML = `<model-viewer src="${url}" auto-rotate camera-controls style="width:80px;height:80px;"></model-viewer>`;
+      } else if (type === 'image') {
+        preview.innerHTML = `<img src="${url}"/>`;
       }
     }
-
-    // === Purchase Track ===
-    async function buyTrack(id, chain) {
-      if (!connectedWallet) {
-        alert("Please connect your wallet first.");
+    function validateMintNFT() {
+      const audio = document.getElementById("mintAudio").files[0];
+      const video = document.getElementById("mintVideo").files[0];
+      const glb = document.getElementById("mintGLB").files[0];
+      const image = document.getElementById("mintImage").files[0];
+      if (video && image) {
+        document.getElementById("mintImage").value = '';
+        document.getElementById("mintImagePreview").innerHTML = '';
+      }
+      const hasAudio = !!audio;
+      const has3D = !!glb;
+      const hasVideo = !!video;
+      const hasImage = !!image;
+      let valid = hasAudio && ((hasVideo ^ hasImage) || has3D || (hasVideo && has3D) || (hasImage && has3D));
+      document.getElementById("mintVideo").disabled = !!image;
+      document.getElementById("mintImage").disabled = !!video;
+      document.getElementById("mintConfirm").disabled = !valid;
+      document.getElementById("mintReadyIcon").style.display = valid ? "inline-flex" : "none";
+      return valid;
+    }
+    document.getElementById("mintAudio").onchange = function() {showPreview(this, "mintAudioPreview", "audio"); validateMintNFT();};
+    document.getElementById("mintVideo").onchange = function() {showPreview(this, "mintVideoPreview", "video"); if (this.files[0]) {document.getElementById("mintImage").value = ''; document.getElementById("mintImagePreview").innerHTML = '';} validateMintNFT();};
+    document.getElementById("mintGLB").onchange = function() {showPreview(this, "mintGLBPreview", "glb"); validateMintNFT();};
+    document.getElementById("mintImage").onchange = function() {showPreview(this, "mintImagePreview", "image"); if (this.files[0]) {document.getElementById("mintVideo").value = ''; document.getElementById("mintVideoPreview").innerHTML = '';} validateMintNFT();};
+    ["mintTitle","mintQty","mintChain","mintWallet","mintPolicy"].forEach(id=>{document.getElementById(id).oninput = ()=>validateMintNFT();});
+    document.getElementById("mint-form").onsubmit = async function(e) {
+      e.preventDefault();
+      if (!validateMintNFT()) return false;
+      const title = document.getElementById("mintTitle").value.trim();
+      const qty = parseInt(document.getElementById("mintQty").value, 10);
+      const chain = document.getElementById("mintChain").value;
+      const wallet = document.getElementById("mintWallet").value.trim();
+      const status = document.getElementById("mint-modal-status");
+      if (!title || !wallet || !qty || qty < 1) {
+        status.textContent = "Please complete all required fields.";
         return;
       }
+      status.textContent = "⏳ Uploading and minting NFT... (Demo only)";
+      setTimeout(()=>{
+        status.textContent = `✅ NFT "${title}" (${qty}x) minted to ${wallet.slice(0,8)}... on ${chain.toUpperCase()} (demo preview).`;
+        document.getElementById("mint-form").reset();
+        ["mintAudioPreview","mintVideoPreview","mintGLBPreview","mintImagePreview"].forEach(id=>{document.getElementById(id).innerHTML="";});
+        validateMintNFT();
+      }, 1700);
+    };
+  </script>
+</body>
+</html>
 
       try {
         const res = await fetch("/marketplace/api/purchase", {
