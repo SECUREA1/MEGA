@@ -1,84 +1,599 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>🎙️ Voice Changer DApp</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <meta charset="UTF-8" />
+  <title>OmConsole Voice Changer & Mint</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
   <style>
-    body { font-family: sans-serif; padding: 20px; }
-    h1, h3 { color: #333; }
-    button, select {
-      padding: 10px;
-      margin: 5px;
-      border-radius: 6px;
-      border: none;
-      background: #4CAF50;
-      color: white;
-      cursor: pointer;
+    body {
+      background: linear-gradient(to right, #7c0a02, #260101);
+      color: #ffd700;
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      min-height: 100vh;
     }
-    button:disabled { background: #999; }
-    .controls, .recording, .token-selection, .wallet-status {
-      margin-top: 20px;
-      padding: 15px;
-      border-radius: 8px;
-      background: #f9f9f9;
+    h1, h2, h3 { text-align: center; }
+    a { color: #ffd700; }
+    .container {
+      max-width: 860px;
+      margin: 2.1rem auto 2.4rem auto;
+      padding: 2.4rem 2.2rem 2.7rem 2.2rem;
+      background: rgba(255,215,0,0.025);
+      border-radius: 22px;
+      border: 2.5px solid #ffd700;
+      box-shadow: 0 4px 38px #ffd70019, 0 1px 12px #ffd70011;
+      position: relative;
     }
-    .audio-visual { margin-top: 20px; }
+    .panel {
+      background: rgba(30,0,0,0.12);
+      border-radius: 16px;
+      padding: 1.8rem 1.8rem 2.1rem 1.8rem;
+      margin: 1.6rem 0 2.0rem 0;
+      box-shadow: 0 1.5px 19px #ffd7000a;
+    }
+    .main-btn, .pro-btn, .launch-button {
+      padding: 1rem 2.1rem; font-size: 1.11rem; border-radius: 11px; border: 2px solid #ffd700; color: #ffd700;
+      background: #b30000; cursor: pointer; margin: 1rem 0.5rem 1rem 0; transition: background 0.18s;
+      font-weight: 600; display: inline-block;
+    }
+    .main-btn:hover, .pro-btn:hover, .launch-button:hover { background: #ff0000; }
+    .flex-row { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: center; justify-content: center;}
+    .flex-col { display: flex; flex-direction: column; gap: 0.5em;}
+    .wallet-bar-top {
+      display: flex; align-items: center; justify-content: flex-end;
+      background: rgba(30,30,30,0.85); border-bottom: 2.5px solid #ffd700;
+      padding: 0.73rem 2.1rem 0.73rem 1.4rem; border-radius: 0 0 17px 17px;
+      font-size: 1.12em; min-height: 48px; position: sticky; top: 0; z-index:99;
+      box-shadow: 0 5px 28px #ffd70016;
+    }
+    .wallet-bar-top > * { margin-left: 1.4em; }
+    .wallet-bar-top select, .wallet-bar-top button, .wallet-bar-top input[type="text"] {
+      padding: 7px 13px; font-size: 1rem; border-radius: 7px; border: 1px solid #ffd70060;
+      background: #181818; color: #ffd700; outline: none; box-shadow: none; transition: border 0.2s;
+    }
+    .wallet-bar-top button {
+      background: #b30000; color: #ffd700; border: 1.5px solid #ffd700; cursor:pointer; font-weight:600; transition: background 0.18s;
+    }
+    .wallet-bar-top button:hover, .wallet-bar-top select:focus { background: #ff0000; border: 1.5px solid #ffd700; }
+    .wallet-addr-mini {
+      font-weight:600; background: #260101; border-radius: 6px; border: 1.1px solid #ffd700;
+      padding: 4px 13px; font-size:1.04em; margin-left: 1.2em;
+    }
+    /* --- Rewards Bar (NFT viewer style) --- */
+    .rewards-bar-outer {
+      width: 100%; display: flex; justify-content: center; margin: 1.8rem 0 1.1rem 0;
+      position: relative; z-index: 10;
+    }
+    .rewards-bar {
+      display: flex; flex-direction: row; gap: 1em;
+      background: rgba(30,30,30,0.92); border: 2.5px solid #ffd700; border-radius: 18px;
+      padding: 0.7em 1.1em; box-shadow: 0 3px 28px #ffd7001c, 0 1px 12px #ffd70011;
+      overflow-x: auto; overflow-y: hidden; max-width: 99vw;
+      scrollbar-width: thin; scrollbar-color: #ffd700 #191919; -webkit-overflow-scrolling: touch;
+      flex-wrap: nowrap !important; transition: box-shadow 0.18s;
+    }
+    .rewards-bar::-webkit-scrollbar { height: 7px; background: #191919; border-radius: 9px; }
+    .rewards-bar::-webkit-scrollbar-thumb { background: #ffd70085; border-radius: 8px; }
+    .reward-chip {
+      background: linear-gradient(95deg,#ffd70022 70%,#fffbe640 100%);
+      border: 1.8px solid #ffd700bb;
+      border-radius: 11px; color: #ffd700; font-size: 1.13em; font-weight: 600;
+      display: flex; flex-direction: row; align-items: center; gap: 0.5em;
+      min-width: 118px; min-height: 68px;
+      box-shadow: 0 2px 13px #fffbe61a, 0 1.5px 8px #ffd70014;
+      cursor: pointer; transition: transform 0.23s cubic-bezier(.25,1.5,.7,1.1), box-shadow 0.17s, border 0.18s;
+      outline: none; white-space: nowrap; position:relative; padding: 0.52em 1em 0.52em 1em;
+      justify-content: center; text-align: center;
+    }
+    .reward-chip .emoji { font-size: 1.43em; margin-right: 0.08em; flex-shrink:0; display: block; }
+    .reward-chip .reward-label { font-size: 1.06em; font-weight: 700; letter-spacing: 0.01em; display: block; margin-right: 0.12em; flex-shrink:0; margin-bottom:0;}
+    .reward-chip .reward-live {
+      background: #ffd700; color: #180c00; font-size: 0.98em; font-weight: 700; padding: 0.17em 0.95em 0.13em 0.95em;
+      border-radius: 8px; box-shadow:0 2px 7px #ffd70025; letter-spacing: 0.01em; opacity: 0.91;
+      border: 1.1px solid #ffec97; margin-left: 0.69em; position: relative; animation: livePulse 1.9s infinite;
+      white-space:nowrap; display: inline-block; margin-top:0; margin-bottom:0;
+    }
+    @keyframes livePulse { 0%,100% { box-shadow: 0 0 6px #ffd70033;} 50% { box-shadow: 0 0 22px #ffd70066;} }
+    .reward-chip:hover, .reward-chip:focus {
+      transform: scale(1.10) translateY(-2px);
+      border: 2.2px solid #ffe066;
+      box-shadow: 0 3px 18px #ffd70040, 0 0.5px 4px #fffbe6;
+      background: linear-gradient(99deg,#fffbe655 80%,#ffd70033 100%);
+      outline: none;
+      opacity: 1;
+    }
+    @media (max-width: 900px) {
+      .rewards-bar { gap: 0.25em; padding: 0.5em 0.1em;}
+      .reward-chip {
+        flex-direction: column; min-width: 82px; min-height: 85px; font-size: 0.99em;
+        padding: 0.38em 0.4em 0.36em 0.4em; gap: 0.12em; justify-content: center; align-items: center;
+      }
+      .reward-chip .emoji { font-size: 1.36em; margin-bottom: 0.08em; margin-right: 0;}
+      .reward-chip .reward-label { margin-right: 0; font-size: 1.09em; margin-bottom: 0.07em;}
+      .reward-chip .reward-live { margin-left: 0; margin-top: 0.19em; font-size: 1.03em; padding: 0.19em 1.05em 0.16em 1.05em;}
+    }
+    @media (max-width: 560px) {
+      .reward-chip { min-width: 72px; padding: 0.21em 0.12em; font-size: 0.91em; }
+      .reward-chip .emoji { font-size: 1.18em;}
+      .reward-chip .reward-label { font-size: 1.00em;}
+      .wallet-bar-top { font-size: 1em; padding: 0.73rem 0.5rem;}
+      .container { padding: 0.4rem;}
+    }
+    /* --- Voice Tool Section --- */
+    .effect-controls { margin: 1.1em 0 0.6em 0; display: flex; gap: 0.9em; flex-wrap: wrap; justify-content: center;}
+    .effect-controls button { padding: 7px 13px; border-radius: 8px; border: 2px solid #ffd700; background: #b30000; color: #ffd700; font-weight: 600; cursor: pointer;}
+    .effect-controls button.active, .effect-controls button:hover { background: #ff0000;}
+    .voice-tuner-bar { margin:1.7em auto 0.6em auto; max-width:530px; display:flex; align-items:center; justify-content:center; gap:1.7em;}
+    .voice-tuner-bar label {font-weight:600;}
+    .slider-tune { width:110px; }
+    .audio-player, #audioPlayback, #cropPlayback { margin-top: 1.3rem; display:none;}
+    .status-bar { margin-top: 1em; min-height: 1.2em; color: #90ff90;}
+    .mint-section label { display:block; margin-top:1em;}
+    .mint-section input, .mint-section select { width:220px; padding:6px 9px; margin: 0.35em 0 0.85em 0;}
+    .mint-section button { margin-top: 1.2em;}
+    .mint-section .status-bar { margin-top:0.7em; color:#ffd700;}
+    .mint-section .err { color: #ff6161; }
+    .mint-section .info { color: #90ff90; }
+    .mint-section .success { color: #ffd700; }
+    /* Footer */
+    footer {margin-top:3.1rem; font-size:1.03rem; color:#ffcc70; text-align:center;}
+    /* Dapp nav */
+    .dapp-list {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6rem; margin: 2.4rem auto 1.7rem auto; max-width: 900px;
+    }
+    .dapp-card { background: rgba(255, 215, 0, 0.05); border: 2px solid #ffd700; padding: 1.4rem 1.2rem 1.3rem 1.2rem; border-radius: 15px; transition: transform 0.3s; text-align: center;}
+    .dapp-card:hover { transform: scale(1.03); background: rgba(255,215,0,0.13);}
+    .launch-button { display: inline-block; margin-top: 1rem; }
+    @media (max-width: 900px) { .dapp-list { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 650px) { .dapp-list { grid-template-columns: 1fr; gap: 1.1em; } .container { padding: 1.2rem; } }
   </style>
+  <!-- Wallet/Chain JS deps -->
+  <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.30.2/lib/index.iife.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+  <script src="https://unpkg.com/cardano-dapp-connector/dist/index.js"></script>
 </head>
 <body>
+  <!-- Top Wallet Bar -->
+  <div class="wallet-bar-top">
+    <label for="chain-select">Chain:</label>
+    <select id="chain-select">
+      <option value="solana">Solana (Phantom)</option>
+      <option value="ethereum">Ethereum (MetaMask)</option>
+      <option value="bsc">BNB Chain (MetaMask)</option>
+      <option value="cardano">Cardano (Nami/Eternl)</option>
+      <option value="zorg">ZORG</option>
+      <option value="rednode">REDNODE</option>
+    </select>
+    <button id="connect-wallet">🔗 Connect Wallet</button>
+    <button id="import-wallet">🔑 Import Wallet</button>
+    <input id="import-address" type="text" placeholder="Paste address and hit Enter" style="width:170px;display:none;" />
+    <span id="wallet-addr-mini" class="wallet-addr-mini"></span>
+  </div>
+  <!-- Rewards Bar -->
+  <div class="rewards-bar-outer">
+    <div class="rewards-bar" id="rewards-bar"></div>
+  </div>
 
-<a href="/">⬅ Back</a>
-<h1>🎙️ Real-Time Voice Changer</h1>
+  <div class="container">
+    <h1>🎤 OmConsole Voice Changer & Mint</h1>
 
-<!-- Wallet UI -->
-<div class="wallet-status">
-  <button id="connect-wallet">🔗 Connect Wallet</button>
-  <div id="wallet-address"></div>
-</div>
+    <!-- Voice Changer: Live FX -->
+    <div class="panel" id="voice-changer-panel">
+      <h2>🎛️ Voice Changer (Live)</h2>
+      <div class="flex-row">
+        <button class="main-btn" id="start-stream">▶️ Start Live Voice</button>
+        <button class="main-btn" id="stop-stream" disabled>⏹️ Stop & Listen</button>
+        <span id="stream-status" style="margin-left:1.5rem;color:#8aff8a;"></span>
+      </div>
+      <audio id="live-audio-player" controls style="display:none;width:92%;margin:1.3em auto 0 auto;"></audio>
+    </div>
 
-<!-- Audio Controls -->
-<div class="controls">
-  <h3>🎛️ Live Voice Stream</h3>
-  <button id="start-stream">Start Voice Changer</button>
-  <button id="stop-stream" disabled>Stop Voice Changer</button>
-</div>
+    <!-- Voice Record/Crop/Mint -->
+    <div class="panel" id="voice-tools">
+      <h2>🎙️ Voice Tools: Record, Tune, Mint</h2>
+      <div class="flex-row">
+        <button class="main-btn" id="record-btn">🔴 Record</button>
+        <button class="main-btn" id="stop-btn" disabled>⏹️ Stop</button>
+        <button class="main-btn" id="play-btn" disabled>▶️ Play</button>
+        <button class="main-btn" id="download-btn" disabled>⬇️ Download</button>
+        <input id="file-input" type="file" accept="audio/*" style="display:none;">
+        <button class="main-btn" id="upload-btn">📤 Upload</button>
+      </div>
+      <div class="effect-controls">
+        <button data-effect="none" class="active">None</button>
+        <button data-effect="robot">Robot</button>
+        <button data-effect="chipmunk">Chipmunk</button>
+        <button data-effect="deep">Deep</button>
+        <button data-effect="echo">Echo</button>
+      </div>
+      <div class="voice-tuner-bar">
+        <label>Speed <input id="speed-range" class="slider-tune" type="range" min="0.5" max="2" value="1" step="0.01"></label>
+        <label>Volume <input id="volume-range" class="slider-tune" type="range" min="0.1" max="2" value="1" step="0.01"></label>
+        <label>Pitch <input id="pitch-range" class="slider-tune" type="range" min="0.7" max="1.4" value="1" step="0.01"></label>
+        <span style="font-size:0.99em; color:#ffec97;margin-left:1.3em;">🎧 Tune playback, apply FX, and mint your voice NFT.</span>
+      </div>
+      <div class="audio-player" id="audio-player-block"><audio id="audio-player" controls></audio></div>
+      <div class="status-bar" id="status-bar">Ready.</div>
+      <!-- Mint NFT -->
+      <div class="mint-section">
+        <h3>🪙 Mint Voice NFT</h3>
+        <label for="nft-title">Title:</label>
+        <input id="nft-title" placeholder="e.g. My Cool Voice" required>
+        <label for="nft-chain">Chain:</label>
+        <select id="nft-chain">
+          <option value="ethereum">Ethereum</option>
+          <option value="solana">Solana</option>
+          <option value="bsc">BNB Chain</option>
+          <option value="cardano">Cardano</option>
+        </select>
+        <label for="nft-wallet">Wallet:</label>
+        <input id="nft-wallet" placeholder="Your wallet address" required>
+        <button id="mint-btn" disabled>🪙 Mint NFT</button>
+        <div class="status-bar" id="mint-status"></div>
+      </div>
+    </div>
+  </div>
 
-<!-- Recording -->
-<div class="recording">
-  <h3>📼 Voice Recording</h3>
-  <button id="start-recording">Start Recording</button>
-  <button id="stop-recording" disabled>Stop Recording</button>
-  <button id="playback-recording">Playback Recording</button>
-</div>
+  <!-- Dapp Navigation (footer) -->
+  <section class="dapp-list" id="dapps">
+    <article class="dapp-card"><h2>Voice Changer</h2><p>Real-time audio manipulation</p><a class="launch-button" href="/voice">Launch</a></article>
+    <article class="dapp-card"><h2>Quest Board</h2><p>Complete tasks, earn tokens</p><a class="launch-button" href="/quests">Launch</a></article>
+    <article class="dapp-card"><h2>NFT Mixer</h2><p>Blend tokens and NFTs into new forms</p><a class="launch-button" href="/mixer">Launch</a></article>
+    <article class="dapp-card"><h2>NFT Viewer</h2><p>Display owned NFTs</p><a class="launch-button" href="/nft">Launch</a></article>
+    <article class="dapp-card"><h2>Game Portal</h2><p>Play blockchain-based mini-game</p><a class="launch-button" href="/game">Launch</a></article>
+    <article class="dapp-card"><h2>Marketplace</h2><p>Buy/sell items with tokens</p><a class="launch-button" href="/marketplace">Launch</a></article>
+  </section>
+  <footer>
+    <p>© 2025 ChainES Labs — Red &amp; Gold Edition</p>
+  </footer>
+  <script>
+    // --- Rewards Bar ---
+    const TRACKS = [
+      { id:'voice',  emoji:'🎤', label:"Voice",    supply: Math.floor(Math.random()*22+8) },
+      { id:'beat',   emoji:'🥁', label:"Beat",     supply: Math.floor(Math.random()*22+6) },
+      { id:'fx',     emoji:'✨', label:"FX",       supply: Math.floor(Math.random()*18+4) },
+      { id:'melody', emoji:'🎶', label:"Melody",   supply: Math.floor(Math.random()*16+3) },
+      { id:'bass',   emoji:'🎸', label:"Bass",     supply: Math.floor(Math.random()*14+5) },
+      { id:'custom', emoji:'🧩', label:"Custom",   supply: Math.floor(Math.random()*11+7) }
+    ];
+    function renderRewardsBar() {
+      const bar = document.getElementById('rewards-bar');
+      bar.innerHTML = '';
+      TRACKS.forEach(track => {
+        bar.innerHTML += `
+          <div class="reward-chip" tabindex="0">
+            <span class="emoji">${track.emoji}</span>
+            <span class="reward-label">${track.label}</span>
+            <span class="reward-live">${track.supply} Live</span>
+          </div>
+        `;
+      });
+    }
+    renderRewardsBar();
+    setInterval(() => {
+      TRACKS.forEach(t=>{
+        const mod = Math.random()>0.48 ? 1 : -1;
+        t.supply = Math.max(1, t.supply + mod*(Math.random()>0.6 ? 1 : 0));
+      });
+      renderRewardsBar();
+    }, 13000);
 
-<!-- Token Transfer -->
-<div class="token-selection">
-  <h3>💰 Token Interaction</h3>
-  <label for="token-select">Select Token:</label>
-  <select id="token-select">
-    <option value="">-- Select Token --</option>
-    <option value="SOL">SOL</option>
-    <option value="USDC">USDC</option>
-    <option value="ETH">ETH</option>
-    <option value="BNB">BNB</option>
-    <option value="ADA">ADA</option>
-  </select>
-  <button id="send-token">Send Token</button>
-</div>
+    // --- WALLET LOGIC (multi-chain, autofill for mint)
+    const chainSelect = document.getElementById("chain-select");
+    const connectBtn = document.getElementById("connect-wallet");
+    const importBtn = document.getElementById("import-wallet");
+    const importAddressInput = document.getElementById("import-address");
+    const walletMini = document.getElementById("wallet-addr-mini");
+    const nftWalletInput = document.getElementById("nft-wallet");
+    let currentChain = chainSelect.value;
+    let wallet = "";
 
-<!-- Mint NFT Placeholder -->
-<div class="minting">
-  <h3>🎵 Mint Voice as NFT</h3>
-  <button id="mint-voice-nft">Mint My Voice</button>
-  <div id="mint-status"></div>
-</div>
+    chainSelect.addEventListener("change", e => {
+      currentChain = e.target.value;
+      wallet = "";
+      walletMini.textContent = "";
+      nftWalletInput.value = "";
+    });
+    connectBtn.addEventListener("click", async () => {
+      if (currentChain === "solana") await connectPhantom();
+      else if (["ethereum", "bsc"].includes(currentChain)) await connectMetamask(currentChain);
+      else if (currentChain === "cardano") await connectCardano();
+      else await connectCustom();
+    });
+    importBtn.addEventListener("click", ()=>{
+      importAddressInput.style.display = "inline-block";
+      importAddressInput.value = "";
+      importAddressInput.focus();
+    });
+    importAddressInput.addEventListener("keydown", e=>{
+      if(e.key==="Enter" && importAddressInput.value.trim()) {
+        wallet = importAddressInput.value.trim();
+        walletMini.textContent = `${currentChain.toUpperCase()}: ` + (wallet.length>13 ? wallet.slice(0,6)+"..."+wallet.slice(-6) : wallet);
+        nftWalletInput.value = wallet;
+        importAddressInput.style.display = "none";
+      }
+    });
+    async function connectPhantom() {
+      if (window.solana?.isPhantom) {
+        const resp = await window.solana.connect();
+        wallet = resp.publicKey.toString();
+        walletMini.textContent = `SOL: ${wallet.slice(0,6)}...${wallet.slice(-6)}`;
+        nftWalletInput.value = wallet;
+      } else { alert("Phantom not found."); }
+    }
+    async function connectMetamask(chain) {
+      if (!window.ethereum) return alert("Metamask not found.");
+      await window.ethereum.request({ method: 'eth_requestAccounts' });
+      const provider = new ethers.providers.Web3Provider(window.ethereum);
+      const signer = provider.getSigner();
+      wallet = await signer.getAddress();
+      walletMini.textContent = `${chain.toUpperCase()}: ${wallet.slice(0,6)}...${wallet.slice(-6)}`;
+      nftWalletInput.value = wallet;
+    }
+    async function connectCardano() {
+      const api = window.cardano?.nami || window.cardano?.eternl;
+      if (!api) return alert("Install Nami or Eternl.");
+      const walletApi = await api.enable();
+      wallet = await walletApi.getChangeAddress();
+      walletMini.textContent = `ADA: ${wallet.slice(0,12)}...${wallet.slice(-7)}`;
+      nftWalletInput.value = wallet;
+    }
+    async function connectCustom() {
+      wallet = prompt(`Enter your ${currentChain.toUpperCase()} wallet address:`);
+      if(wallet) {
+        walletMini.textContent = `${currentChain.toUpperCase()}: ` + (wallet.length>13 ? wallet.slice(0,6)+"..."+wallet.slice(-6) : wallet);
+        nftWalletInput.value = wallet;
+      }
+    }
 
-<!-- Scripts -->
-<script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.30.2/lib/index.iife.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
-<script src="https://unpkg.com/cardano-dapp-connector/dist/index.js"></script>
-<script src="{{ url_for('static', filename='script.js') }}"></script>
+    // --- LIVE VOICE CHANGER (start/stop, play, download) ---
+    let lastLiveUrl = null;
+    document.getElementById("start-stream").onclick = function() {
+      fetch("/api/start", { method:"POST" })
+        .then(r=>r.json()).then(data=>{
+          document.getElementById("stream-status").innerText = "Voice Changer: LIVE";
+          document.getElementById("stop-stream").disabled = false;
+          document.getElementById("start-stream").disabled = true;
+        });
+    };
+    document.getElementById("stop-stream").onclick = function() {
+      fetch("/api/stop", { method:"POST" })
+        .then(r=>r.blob()).then(blob=>{
+          let url = URL.createObjectURL(blob);
+          lastLiveUrl = url;
+          let audioEl = document.getElementById("live-audio-player");
+          audioEl.src = url;
+          audioEl.style.display = "block";
+          document.getElementById("stream-status").innerText = "Live effect captured below.";
+          document.getElementById("stop-stream").disabled = true;
+          document.getElementById("start-stream").disabled = false;
+        });
+    };
 
+    // --- VOICE RECORDER + FX + TUNING ---
+    let mediaRecorder, recordedChunks = [], audioBlob = null, audioUrl = null, processedBlob = null, audioContext = null, originalBuffer = null, currentEffect = "none", speed = 1.0, volume = 1.0, pitch = 1.0;
+
+    const recordBtn = document.getElementById("record-btn");
+    const stopBtn = document.getElementById("stop-btn");
+    const playBtn = document.getElementById("play-btn");
+    const downloadBtn = document.getElementById("download-btn");
+    const uploadBtn = document.getElementById("upload-btn");
+    const fileInput = document.getElementById("file-input");
+    const audioPlayer = document.getElementById("audio-player");
+    const audioBlock = document.getElementById("audio-player-block");
+    const statusBar = document.getElementById("status-bar");
+    const mintBtn = document.getElementById("mint-btn");
+    const mintStatus = document.getElementById("mint-status");
+    const effectBtns = document.querySelectorAll('.effect-controls button[data-effect]');
+    const speedRange = document.getElementById("speed-range");
+    const volumeRange = document.getElementById("volume-range");
+    const pitchRange = document.getElementById("pitch-range");
+
+    function resetAudioState() {
+      audioBlob = null; audioUrl = null; processedBlob = null; originalBuffer = null;
+      audioPlayer.src = ""; audioBlock.style.display = "none";
+      playBtn.disabled = downloadBtn.disabled = mintBtn.disabled = true;
+      statusBar.textContent = "Ready.";
+    }
+
+    recordBtn.onclick = async () => {
+      resetAudioState();
+      if (!navigator.mediaDevices?.getUserMedia) {
+        statusBar.textContent = "Recording not supported in this browser.";
+        return;
+      }
+      statusBar.textContent = "Recording...";
+      recordedChunks = [];
+      mediaRecorder = null;
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      mediaRecorder.ondataavailable = e => recordedChunks.push(e.data);
+      mediaRecorder.onstop = async () => {
+        audioBlob = new Blob(recordedChunks, { type: "audio/webm" });
+        await loadAudioToBuffer(audioBlob);
+        await processAudio();
+      };
+      mediaRecorder.start();
+      recordBtn.disabled = true;
+      stopBtn.disabled = false;
+      playBtn.disabled = true;
+      downloadBtn.disabled = true;
+      mintBtn.disabled = true;
+    };
+    stopBtn.onclick = () => {
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        statusBar.textContent = "Recording stopped.";
+        recordBtn.disabled = false;
+        stopBtn.disabled = true;
+      }
+    };
+    playBtn.onclick = () => {
+      if (audioPlayer.src) { audioPlayer.play(); }
+    };
+    downloadBtn.onclick = () => {
+      if (!processedBlob) return;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(processedBlob);
+      a.download = "voice-changed.wav";
+      a.click();
+    };
+    uploadBtn.onclick = () => {
+      fileInput.value = "";
+      fileInput.click();
+    };
+    fileInput.onchange = async (e) => {
+      if (fileInput.files.length) {
+        resetAudioState();
+        audioBlob = fileInput.files[0];
+        await loadAudioToBuffer(audioBlob);
+        await processAudio();
+      }
+    };
+    // FX/Effect
+    effectBtns.forEach(btn => {
+      btn.onclick = async () => {
+        effectBtns.forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentEffect = btn.getAttribute("data-effect");
+        await processAudio();
+      };
+    });
+    speedRange.oninput = async function() { speed = parseFloat(this.value); await processAudio(); };
+    volumeRange.oninput = async function() { volume = parseFloat(this.value); await processAudio(); };
+    pitchRange.oninput = async function() { pitch = parseFloat(this.value); await processAudio(); };
+
+    async function loadAudioToBuffer(blob) {
+      audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
+      const arrayBuffer = await blob.arrayBuffer();
+      originalBuffer = await audioContext.decodeAudioData(arrayBuffer);
+    }
+    async function processAudio() {
+      if (!originalBuffer) return;
+      statusBar.textContent = "Processing...";
+      let buffer = originalBuffer;
+      // Tuning and effect pipeline
+      if (speed !== 1.0) buffer = await timeStretch(buffer, speed);
+      if (pitch !== 1.0) buffer = await pitchShift(buffer, pitch);
+      if (volume !== 1.0) buffer = await volumeAdjust(buffer, volume);
+      buffer = await applyEffect(buffer, currentEffect);
+      processedBlob = await bufferToWavBlob(buffer);
+      audioUrl = URL.createObjectURL(processedBlob);
+      audioPlayer.src = audioUrl;
+      audioBlock.style.display = "block";
+      playBtn.disabled = false;
+      downloadBtn.disabled = false;
+      mintBtn.disabled = false;
+      statusBar.textContent = "Effect applied.";
+    }
+    async function timeStretch(buffer, rate) {
+      const ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, buffer.length / rate, buffer.sampleRate);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.playbackRate.value = rate;
+      source.connect(ctx.destination);
+      source.start(0);
+      const rendered = await ctx.startRendering();
+      return rendered;
+    }
+    async function pitchShift(buffer, pitchFactor) {
+      // Simple naive pitch shift (not high quality), for demo only.
+      if (pitchFactor === 1.0) return buffer;
+      const ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, buffer.length, buffer.sampleRate);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.playbackRate.value = pitchFactor;
+      source.connect(ctx.destination);
+      source.start(0);
+      let rendered = await ctx.startRendering();
+      return rendered;
+    }
+    async function volumeAdjust(buffer, volumeFactor) {
+      const ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, buffer.length, buffer.sampleRate);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      const gainNode = ctx.createGain();
+      gainNode.gain.value = volumeFactor;
+      source.connect(gainNode).connect(ctx.destination);
+      source.start(0);
+      let rendered = await ctx.startRendering();
+      return rendered;
+    }
+    async function applyEffect(buffer, effect) {
+      if (effect === "none") return buffer;
+      const ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, buffer.length, buffer.sampleRate);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      if (effect === "robot") { source.connect(ctx.destination); }
+      if (effect === "chipmunk") source.playbackRate.value = 1.6;
+      if (effect === "deep") source.playbackRate.value = 0.7;
+      if (effect === "echo") {
+        const delay = ctx.createDelay();
+        delay.delayTime.value = 0.2;
+        const feedback = ctx.createGain();
+        feedback.gain.value = 0.5;
+        source.connect(delay).connect(feedback).connect(delay);
+        delay.connect(ctx.destination);
+      }
+      source.connect(ctx.destination);
+      source.start(0);
+      const rendered = await ctx.startRendering();
+      return rendered;
+    }
+    async function bufferToWavBlob(buffer) {
+      let numChannels = buffer.numberOfChannels, sampleRate = buffer.sampleRate, bitDepth = 16;
+      let length = buffer.length * numChannels * 2 + 44;
+      let view = new DataView(new ArrayBuffer(length));
+      function writeStr(v, off, s) { for(let i=0;i<s.length;i++)v.setUint8(off+i,s.charCodeAt(i)); }
+      let o=0; writeStr(view,o,'RIFF'); o+=4;
+      view.setUint32(o, length-8, true); o+=4;
+      writeStr(view,o,'WAVE'); o+=4; writeStr(view,o,'fmt '); o+=4;
+      view.setUint32(o, 16, true); o+=4;
+      view.setUint16(o, 1, true); o+=2;
+      view.setUint16(o, numChannels, true); o+=2;
+      view.setUint32(o, sampleRate, true); o+=4;
+      view.setUint32(o, sampleRate*numChannels*2, true); o+=4;
+      view.setUint16(o, numChannels*2, true); o+=2;
+      view.setUint16(o, bitDepth, true); o+=2;
+      writeStr(view,o,'data'); o+=4;
+      view.setUint32(o, length-o-4, true); o+=4;
+      for(let i=0;i<buffer.length;i++)
+        for(let ch=0;ch<numChannels;ch++) {
+          let sample = buffer.getChannelData(ch)[i];
+          sample = Math.max(-1,Math.min(1,sample));
+          sample = sample<0?sample*32768:sample*32767;
+          view.setInt16(o, sample, true); o+=2;
+        }
+      return new Blob([view], {type:'audio/wav'});
+    }
+
+    // --- MINT LOGIC ---
+    mintBtn.onclick = async () => {
+      mintStatus.textContent = "";
+      if (!processedBlob) return mintStatus.innerHTML = '<span class="err">No audio to mint!</span>';
+      const title = document.getElementById("nft-title").value.trim();
+      const chain = document.getElementById("nft-chain").value;
+      const wallet = document.getElementById("nft-wallet").value.trim();
+      if (!title || !wallet) return mintStatus.innerHTML = '<span class="err">Fill all NFT fields.</span>';
+      mintStatus.innerHTML = '<span class="info">Uploading and minting NFT...</span>';
+      try {
+        const formData = new FormData();
+        formData.append("title", title);
+        formData.append("chain", chain);
+        formData.append("wallet", wallet);
+        formData.append("audio", processedBlob, "voice-nft.wav");
+        const resp = await fetch("/api/mint-voice", { method: "POST", body: formData });
+        const result = await resp.json();
+        if (result.success) {
+          mintStatus.innerHTML = '<span class="success">NFT Minted! 🎉</span>';
+        } else {
+          mintStatus.innerHTML = `<span class="err">Error: ${result.message||"Mint failed."}</span>`;
+        }
+      } catch (e) {
+        mintStatus.innerHTML = `<span class="err">Error: ${e.message||e}</span>`;
+      }
+    };
+  </script>
 </body>
 </html>
