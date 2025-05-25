@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>🎙️ Voice Changer DApp</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <style>
+    body { font-family: sans-serif; padding: 20px; }
+    h1, h3 { color: #333; }
+    button, select {
+      padding: 10px;
+      margin: 5px;
+      border-radius: 6px;
+      border: none;
+      background: #4CAF50;
+      color: white;
+      cursor: pointer;
+    }
+    button:disabled { background: #999; }
+    .controls, .recording, .token-selection, .wallet-status {
+      margin-top: 20px;
+      padding: 15px;
+      border-radius: 8px;
+      background: #f9f9f9;
+    }
+    .audio-visual { margin-top: 20px; }
+  </style>
+</head>
+<body>
+
+<a href="/">⬅ Back</a>
+<h1>🎙️ Real-Time Voice Changer</h1>
+
+<!-- Wallet UI -->
+<div class="wallet-status">
+  <button id="connect-wallet">🔗 Connect Wallet</button>
+  <div id="wallet-address"></div>
+</div>
+
+<!-- Audio Controls -->
+<div class="controls">
+  <h3>🎛️ Live Voice Stream</h3>
+  <button id="start-stream">Start Voice Changer</button>
+  <button id="stop-stream" disabled>Stop Voice Changer</button>
+</div>
+
+<!-- Recording -->
+<div class="recording">
+  <h3>📼 Voice Recording</h3>
+  <button id="start-recording">Start Recording</button>
+  <button id="stop-recording" disabled>Stop Recording</button>
+  <button id="playback-recording">Playback Recording</button>
+</div>
+
+<!-- Token Transfer -->
+<div class="token-selection">
+  <h3>💰 Token Interaction</h3>
+  <label for="token-select">Select Token:</label>
+  <select id="token-select">
+    <option value="">-- Select Token --</option>
+    <option value="SOL">SOL</option>
+    <option value="USDC">USDC</option>
+    <option value="ETH">ETH</option>
+    <option value="BNB">BNB</option>
+    <option value="ADA">ADA</option>
+  </select>
+  <button id="send-token">Send Token</button>
+</div>
+
+<!-- Mint NFT Placeholder -->
+<div class="minting">
+  <h3>🎵 Mint Voice as NFT</h3>
+  <button id="mint-voice-nft">Mint My Voice</button>
+  <div id="mint-status"></div>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.30.2/lib/index.iife.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+<script src="https://unpkg.com/cardano-dapp-connector/dist/index.js"></script>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>

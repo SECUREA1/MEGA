@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>🧪 Token Mixer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <style>
+    .mixer-container { max-width: 800px; margin: auto; padding: 20px; background: #f9f9f9; border-radius: 10px; }
+    .track { margin-bottom: 20px; padding: 15px; background: #fff; border: 1px solid #ccc; border-radius: 8px; }
+    .track label { font-weight: bold; display: block; margin-bottom: 5px; }
+    audio { width: 100%; margin-top: 8px; }
+    .controls, .wallet, .status { margin-top: 20px; text-align: center; }
+    button { margin: 5px; padding: 10px 15px; border-radius: 6px; border: none; background: #4CAF50; color: white; cursor: pointer; }
+    button:disabled { background: #999; }
+  </style>
+</head>
+<body>
+
+<a href="/">⬅ Back</a>
+<h2>🎧 Token Mixer</h2>
+<p>Upload and mix your audio NFTs, then mint a new multi-chain NFT!</p>
+
+<div class="wallet">
+  <button id="connect-wallet">🔗 Connect Wallet</button>
+  <div id="wallet-address"></div>
+</div>
+
+<div class="mixer-container">
+  <div class="track">
+    <label for="voice-file">🎤 Voice Clip:</label>
+    <input type="file" id="voice-file" accept="audio/*">
+    <audio id="voice-preview" controls></audio>
+  </div>
+
+  <div class="track">
+    <label for="beat-file">🥁 Beat Layer:</label>
+    <input type="file" id="beat-file" accept="audio/*">
+    <audio id="beat-preview" controls></audio>
+  </div>
+
+  <div class="track">
+    <label for="fx-file">✨ FX Layer:</label>
+    <input type="file" id="fx-file" accept="audio/*">
+    <audio id="fx-preview" controls></audio>
+  </div>
+
+  <div class="controls">
+    <button id="preview-mix">▶️ Preview Mix</button>
+    <button id="mint-nft">🪙 Mint Audio NFT</button>
+  </div>
+
+  <div class="status" id="mint-status"></div>
+</div>
+
+<!-- Blockchain Connectors -->
+<script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.30.2/lib/index.iife.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+<script src="https://unpkg.com/cardano-dapp-connector/dist/index.js"></script>
+
+<!-- Mixer Logic -->
+<script src="{{ url_for('static', filename='mixer.js') }}"></script>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const walletAddressDiv = document.getElementById("wallet-address");
+    const previewButtons = {
+      voice: document.getElementById("voice-file"),
+      beat: document.getElementById("beat-file"),
+      fx: document.getElementById("fx-file")
+    };
+
+    const previewAudios = {
+      voice: document.getElementById("voice-preview"),
+      beat: document.getElementById("beat-preview"),
+      fx: document.getElementById("fx-preview")
+    };
+
+    // Preview logic
+    Object.keys(previewButtons).forEach(key => {
+      previewButtons[key].addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (file) {
+          previewAudios[key].src = URL.createObjectURL(file);
+          previewAudios[key].load();
+        }
+      });
+    });
+
+    // Wallet connect simulation
+    document.getElementById("connect-wallet").addEventListener("click", async () => {
+      const address = "0xUserWalletExample";  // Simulated for now
+      walletAddressDiv.textContent = `Wallet: ${address}`;
+    });
+
+    // Mint audio NFT
+    document.getElementById("mint-nft").addEventListener("click", async () => {
+      const formData = new FormData();
+      const wallet = walletAddressDiv.textContent.replace("Wallet: ", "");
+      formData.append("walletAddress", wallet);
+      formData.append("chain", "ethereum");
+
+      if (previewButtons.voice.files[0]) formData.append("voice", previewButtons.voice.files[0]);
+      if (previewButtons.beat.files[0]) formData.append("beat", previewButtons.beat.files[0]);
+      if (previewButtons.fx.files[0]) formData.append("fx", previewButtons.fx.files[0]);
+
+      const status = document.getElementById("mint-status");
+      status.textContent = "Minting in progress...";
+
+      const response = await fetch("/api/mint-nft", {
+        method: "POST",
+        body: formData
+      });
+
+      const result = await response.json();
+      status.textContent = result.message || "Mint complete";
+    });
+  });
+</script>
+
+</body>
+</html>

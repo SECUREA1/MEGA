@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Quest Board</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #111;
+      color: #f0f0f0;
+    }
+    .quest-container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      margin: 30px auto;
+      max-width: 600px;
+    }
+    .quest {
+      background: #1f1f1f;
+      border-radius: 10px;
+      padding: 15px;
+      border: 1px solid #333;
+    }
+    .quest h4 {
+      margin-top: 0;
+    }
+    .quest button {
+      background-color: #4CAF50;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 15px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .quest button:disabled {
+      background-color: #555;
+    }
+    #leaderboard-container {
+      margin-top: 30px;
+    }
+    .leaderboard-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #222;
+      padding: 10px;
+      margin-bottom: 8px;
+      border-radius: 8px;
+    }
+    .wallet-info {
+      flex: 1;
+    }
+    .badges {
+      display: flex;
+      gap: 10px;
+    }
+    .badge-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .badge-icon:hover::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      background: #000;
+      color: #fff;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      margin-left: 10px;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <a href="/">⬅ Back</a>
+  <h2>🏆 Multi-Chain Quest Board</h2>
+  <p>Connect your wallet to complete quests and earn audio NFT badges!</p>
+
+  <!-- Wallet + Chain -->
+  <label for="chain-select">Choose Blockchain:</label>
+  <select id="chain-select">
+    <option value="solana">Solana (Phantom)</option>
+    <option value="ethereum">Ethereum (Metamask)</option>
+    <option value="bsc">BNB Chain (Metamask)</option>
+    <option value="cardano">Cardano (Nami/Eternl)</option>
+  </select>
+
+  <button id="connect-wallet">🔌 Connect Wallet</button>
+  <div id="wallet-address" style="margin-top: 10px;"></div>
+
+  <!-- Quest Display -->
+  <div class="quest-container" id="quest-container"></div>
+
+  <hr>
+  <h3>🏅 Leaderboard</h3>
+  <div id="leaderboard-container">
+    <p>Loading top players...</p>
+  </div>
+
+  <!-- Dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.30.2/lib/index.iife.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+
+  <script>
+    const connectBtn = document.getElementById("connect-wallet");
+    const chainSelect = document.getElementById("chain-select");
+    const walletDisplay = document.getElementById("wallet-address");
+    const questContainer = document.getElementById("quest-container");
+    const leaderboardContainer = document.getElementById("leaderboard-container");
+
+    let currentChain = "solana";
+    let userWallet = null;
+
+    const quests = [
+      { id: 1, title: "Follow on X", desc: "Follow us and tweet #AudioNFT", reward: 10, badge: "mic" },
+      { id: 2, title: "Join Discord", desc: "Join our music Discord and verify", reward: 15, badge: "fun" },
+      { id: 3, title: "Hold Audio NFT", desc: "Hold an Audio Mixer NFT", reward: 25, badge: "mic" }
+    ];
+
+    const badgeImages = {
+      mic: { src: "/static/badges/microphone.png", tooltip: "Music NFT Badge (🎤)" },
+      fun: { src: "/static/badges/fun.png", tooltip: "Fun NFT Badge (🎲)" }
+    };
+
+    chainSelect.addEventListener("change", e => {
+      currentChain = e.target.value;
+      walletDisplay.innerText = "";
+      questContainer.innerHTML = "";
+      leaderboardContainer.innerHTML = "<p>Loading top players...</p>";
+    });
+
+    connectBtn.addEventListener("click", async () => {
+      if (currentChain === "solana") {
+        await connectPhantom();
+      } else if (currentChain === "ethereum" || currentChain === "bsc") {
+        await connectMetamask(currentChain);
+      } else if (currentChain === "cardano") {
+        await connectCardano();
+      }
+    });
+
+    async function connectPhantom() {
+      if (window.solana && window.solana.isPhantom) {
+        try {
+          const resp = await window.solana.connect();
+          userWallet = resp.publicKey.toString();
+          walletDisplay.innerText = "🔗 Solana Wallet: " + userWallet;
+          loadQuests();
+          loadLeaderboard();
+        } catch (err) {
+          alert("Phantom connection failed.");
+        }
+      } else {
+        alert("Install Phantom Wallet");
+      }
+    }
+
+    async function connectMetamask(chain) {
+      if (!window.ethereum) return alert("Install MetaMask.");
+      try {
+        await window.ethereum.request({ method: 'eth_requestAccounts' });
+        const provider = new ethers.providers.Web3Provider(window.ethereum);
+        const signer = provider.getSigner();
+        userWallet = await signer.getAddress();
+        walletDisplay.innerText = `${chain === 'bsc' ? '🔶 BNB' : '🦊 Ethereum'} Wallet: ${userWallet}`;
+        loadQuests();
+        loadLeaderboard();
+      } catch (err) {
+        alert("MetaMask connection failed.");
+      }
+    }
+
+    async function connectCardano() {
+      const walletApi = window.cardano?.nami || window.cardano?.eternl;
+      if (!walletApi) return alert("Install Nami or Eternl");
+      const wallet = await walletApi.enable();
+      const hexAddr = await wallet.getChangeAddress();
+      userWallet = hexAddr.slice(0, 60) + "...";
+      walletDisplay.innerText = "🌕 Cardano Wallet: " + userWallet;
+      loadQuests();
+      loadLeaderboard();
+    }
+
+    function loadQuests() {
+      questContainer.innerHTML = "";
+      quests.forEach(quest => {
+        const q = document.createElement("div");
+        q.className = "quest";
+        q.innerHTML = `
+          <h4>${quest.title}</h4>
+          <p>${quest.desc}</p>
+          <p><strong>Reward:</strong> ${quest.reward} pts + badge</p>
+          <button onclick="claimQuest(${quest.id})">Claim</button>
+        `;
+        questContainer.appendChild(q);
+      });
+    }
+
+    async function claimQuest(id) {
+      if (!userWallet) return alert("Connect wallet first");
+      const quest = quests.find(q => q.id === id);
+      if (!quest) return;
+
+      await fetch('/api/claim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          wallet: userWallet,
+          chain: currentChain,
+          reward: quest.reward,
+          badge: quest.badge
+        })
+      });
+
+      alert(`✅ Claimed "${quest.title}" (${quest.reward} pts + badge)`);
+      const btn = document.querySelectorAll(".quest button")[id - 1];
+      btn.disabled = true;
+      btn.innerText = "Claimed ✅";
+      loadLeaderboard();
+    }
+
+    async function loadLeaderboard() {
+      const res = await fetch('/api/leaderboard');
+      const data = await res.json();
+
+      if (!data.length) {
+        leaderboardContainer.innerHTML = "<p>No leaderboard data yet.</p>";
+        return;
+      }
+
+      const html = data.map((entry, i) => {
+        const badgeList = [];
+        if (entry.music_badges) {
+          badgeList.push(`<img class="badge-icon" src="${badgeImages.mic.src}" data-tooltip="${badgeImages.mic.tooltip} x${entry.music_badges}">`);
+        }
+        if (entry.fun_badges) {
+          badgeList.push(`<img class="badge-icon" src="${badgeImages.fun.src}" data-tooltip="${badgeImages.fun.tooltip} x${entry.fun_badges}">`);
+        }
+
+        return `
+          <div class="leaderboard-row">
+            <div class="wallet-info">#${i + 1} - ${entry.wallet.slice(0, 8)}... (${entry.chain.toUpperCase()}) - ${entry.rewards} pts</div>
+            <div class="badges">${badgeList.join('')}</div>
+          </div>`;
+      }).join("");
+
+      leaderboardContainer.innerHTML = html;
+    }
+  </script>
+</body>
+</html>

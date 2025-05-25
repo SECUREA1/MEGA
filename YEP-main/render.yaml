@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: your-app-name
+    env: python
+    buildCommand: "./build.sh && pip install -r requirements.txt"
+    startCommand: "gunicorn --worker-class eventlet -w 1 app:app"
+    pythonVersion: 3.11.11
+    autoDeploy: true
+    envVars:
+      - key: SECRET_KEY
+        value: your_secret_key

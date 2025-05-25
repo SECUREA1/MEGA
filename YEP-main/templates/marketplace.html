@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>🎵 Music NFT Marketplace</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+
+  <!-- Blockchain SDKs -->
+  <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.30.2/lib/index.iife.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/web3@latest/dist/web3.min.js"></script>
+  <script src="https://unpkg.com/@emurgo/cardano-serialization-lib-browser/cardano_serialization_lib.min.js"></script>
+  <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
+</head>
+<body>
+  <!-- 🔙 Back Navigation -->
+  <a href="/">⬅ Back</a>
+  <h2>🛒 Music NFT Marketplace</h2>
+  <p>Connect your wallet and explore or list music NFTs.</p>
+
+  <!-- 🔌 Wallet Connection -->
+  <section class="wallets">
+    <h3>🔌 Connect Your Wallet</h3>
+    <button onclick="connectPhantom()">Phantom (Solana)</button>
+    <button onclick="connectMetamask()">MetaMask (Ethereum/BNB)</button>
+    <button onclick="connectNami()">Nami (Cardano)</button>
+    <div id="wallet-address" style="margin-top: 10px;"></div>
+  </section>
+
+  <hr>
+
+  <!-- 📤 Upload Form -->
+  <section class="upload-section">
+    <h3>📤 Upload New Music NFT</h3>
+    <form id="upload-form" enctype="multipart/form-data">
+      <label for="title">Track Title:</label><br>
+      <input type="text" name="title" id="title" required><br><br>
+
+      <label for="file">Audio File (MP3/WAV):</label><br>
+      <input type="file" name="file" id="file" accept=".mp3,.wav" required><br><br>
+
+      <button type="submit">Upload</button>
+    </form>
+  </section>
+
+  <hr>
+
+  <!-- 🎧 NFT Listings -->
+  <section class="market-listings">
+    <h3>🎧 Available Tracks</h3>
+    <div id="listing-container">Loading...</div>
+  </section>
+
+  <!-- 🚀 Marketplace Script -->
+  <script>
+    let connectedWallet = null;
+    let currentChain = "ethereum";
+
+    // === Wallet Connections ===
+    async function connectPhantom() {
+      if (window.solana?.isPhantom) {
+        const resp = await window.solana.connect();
+        connectedWallet = resp.publicKey.toString();
+        currentChain = "solana";
+        displayWallet();
+        loadListings();
+      } else {
+        alert("Phantom Wallet not found.");
+      }
+    }
+
+    async function connectMetamask() {
+      if (window.ethereum) {
+        const accounts = await ethereum.request({ method: 'eth_requestAccounts' });
+        connectedWallet = accounts[0];
+        currentChain = "ethereum";
+        displayWallet();
+        loadListings();
+      } else {
+        alert("MetaMask not found.");
+      }
+    }
+
+    async function connectNami() {
+      if (window.cardano?.nami) {
+        const api = await window.cardano.nami.enable();
+        const addr = await api.getUsedAddresses();
+        connectedWallet = addr[0];
+        currentChain = "cardano";
+        displayWallet();
+        loadListings();
+      } else {
+        alert("Nami Wallet not found.");
+      }
+    }
+
+    function displayWallet() {
+      const shortAddr = connectedWallet.slice(0, 10) + "...";
+      document.getElementById("wallet-address").innerText =
+        `🟢 Connected: ${shortAddr} (${currentChain.toUpperCase()})`;
+    }
+
+    // === Upload Music Track ===
+    document.getElementById("upload-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!connectedWallet) {
+        alert("Please connect your wallet first.");
+        return;
+      }
+
+      const form = new FormData(this);
+      form.append("wallet", connectedWallet);
+
+      try {
+        const res = await fetch("/marketplace/api/upload", {
+          method: "POST",
+          body: form
+        });
+
+        const data = await res.json();
+        alert(data.message || "Upload complete.");
+        loadListings();
+      } catch (err) {
+        console.error("Upload failed:", err);
+        alert("Error uploading file.");
+      }
+    });
+
+    // === Load Listings ===
+    async function loadListings() {
+      const container = document.getElementById("listing-container");
+      container.innerHTML = "Loading...";
+
+      try {
+        const res = await fetch("/marketplace/api/items");
+        const items = await res.json();
+
+        container.innerHTML = "";
+        if (items.length === 0) {
+          container.innerHTML = "<p>No tracks available.</p>";
+          return;
+        }
+
+        items.forEach(item => {
+          const div = document.createElement("div");
+          div.style.marginBottom = "20px";
+
+          let media = "";
+          if (item.type === "audio") {
+            media = `<audio controls src="${item.media_url}"></audio>`;
+          } else if (item.type === "glb") {
+            media = `<model-viewer src="${item.media_url}" auto-rotate camera-controls></model-viewer>`;
+          } else if (item.type === "video") {
+            media = `<video src="${item.media_url}" autoplay muted loop playsinline></video>`;
+          } else {
+            media = `<img src="${item.media_url}" alt="${item.title}" style="width:100%;border-radius:10px;" />`;
+          }
+
+          div.innerHTML = `
+            <h4>${item.title}</h4>
+            ${media}
+            <p>💲 Price: ${item.price} ${item.chain.toUpperCase()}</p>
+            <button onclick="buyTrack('${item.id}', '${item.chain}')">Buy</button>
+            <hr>
+          `;
+          container.appendChild(div);
+        });
+
+      } catch (err) {
+        console.error("Fetch error:", err);
+        container.innerHTML = "<p>Error loading items.</p>";
+      }
+    }
+
+    // === Purchase Track ===
+    async function buyTrack(id, chain) {
+      if (!connectedWallet) {
+        alert("Please connect your wallet first.");
+        return;
+      }
+
+      try {
+        const res = await fetch("/marketplace/api/purchase", {
+          method: "POST",
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            track_id: id,
+            wallet: connectedWallet,
+            chain: chain
+          })
+        });
+
+        const data = await res.json();
+        alert(data.message || "Purchase successful!");
+      } catch (err) {
+        console.error("Purchase failed:", err);
+        alert("Error processing purchase.");
+      }
+    }
+
+    // === Initialize ===
+    window.addEventListener("DOMContentLoaded", loadListings);
+  </script>
+</body>
+</html>

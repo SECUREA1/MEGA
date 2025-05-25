@@ -1,0 +1,119 @@
+# Rewriting the full bundled styles.css content again after kernel reset
+css_content = """
+/* === Global Styles === */
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f7f7f7;
+    color: #222;
+    margin: 0;
+    padding: 40px 20px;
+    text-align: center;
+}
+
+h2, h3, h4 {
+    color: #333;
+    margin-bottom: 10px;
+}
+
+/* === Buttons === */
+button {
+    padding: 10px 20px;
+    margin: 8px;
+    font-size: 16px;
+    background-color: #1e88e5;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+button:hover {
+    background-color: #1565c0;
+}
+
+button:disabled {
+    background-color: #aaa;
+    cursor: not-allowed;
+}
+
+/* === Form Sections === */
+section {
+    margin: 40px auto;
+    padding: 20px;
+    max-width: 600px;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    text-align: left;
+}
+
+form label {
+    display: block;
+    margin: 10px 0 4px;
+    font-weight: bold;
+}
+
+form input[type="text"],
+form input[type="file"],
+select {
+    width: 100%;
+    padding: 10px;
+    font-size: 15px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    box-sizing: border-box;
+}
+
+/* === Wallet Section === */
+.wallets {
+    background-color: #e3f2fd;
+    border: 1px solid #bbdefb;
+}
+
+#wallet-address {
+    margin-top: 12px;
+    font-weight: bold;
+    color: #2e7d32;
+}
+
+/* === Listings === */
+.market-listings {
+    padding: 10px;
+}
+
+#listing-container {
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+    margin-top: 20px;
+}
+
+#listing-container div {
+    background: #ffffff;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 15px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+/* === Media Styling === */
+audio, video, model-viewer, img {
+    display: block;
+    margin: 10px auto;
+    max-width: 100%;
+    border-radius: 10px;
+}
+
+/* === Utility === */
+hr {
+    margin: 40px 0;
+    border: none;
+    border-top: 1px solid #ddd;
+}
+"""
+
+with open("/mnt/data/styles.css", "w") as f:
+    f.write(css_content)
+
+"/mnt/data/styles.css"

@@ -1,0 +1,94 @@
+from flask import Flask, render_template
+from flask_cors import CORS
+from flask_login import LoginManager
+import os
+
+from flask import Flask, render_template
+from flask_cors import CORS
+from flask_login import LoginManager
+import os
+
+# === Blueprints ===
+from voice_changer.routes import voice_bp
+from token_mixer.routes import mixer_bp
+from nft.routes import nft_bp
+from quests.routes import quest_bp
+from marketplace.routes import market_bp  #
+
+# === Constants ===
+DB_DIR = os.path.join(os.getcwd(), 'database')
+DB_PATH = os.path.join(DB_DIR, 'admin.db')
+
+def create_app():
+    app = Flask(__name__, static_url_path='/static', template_folder='templates')
+    app.secret_key = os.environ.get("SECRET_KEY", "super_secret_key")
+    CORS(app)
+
+    from auth.models import User
+    from auth.db import get_user_by_id, init_db
+
+    login_manager = LoginManager()
+    login_manager.login_view = 'login'
+    login_manager.init_app(app)
+
+    @login_manager.user_loader
+    def load_user(user_id):
+        return get_user_by_id(user_id)
+
+    # === Ensure database directory and init ===
+    if not os.path.exists(DB_DIR):
+        os.makedirs(DB_DIR)
+    init_db(DB_PATH)
+
+    # === Register all DApp blueprints ===
+    app.register_blueprint(voice_bp, url_prefix='/voice')
+    app.register_blueprint(mixer_bp, url_prefix='/mixer')
+    app.register_blueprint(nft_bp, url_prefix='/nft')
+    app.register_blueprint(quest_bp, url_prefix='/quests')
+    app.register_blueprint(market_bp, url_prefix='/marketplace')
+
+    # === Home route with all DApps listed ===
+    @app.route('/')
+    def home():
+        dapps = [
+            {"title": "Voice Changer", "description": "Real-time voice effects", "route": "/voice"},
+            {"title": "Token Mixer", "description": "Blend audio NFTs into a new token", "route": "/mixer"},
+            {"title": "NFT Viewer", "description": "3D audio NFTs with GLB/Video", "route": "/nft"},
+            {"title": "Quest Board", "description": "Complete tasks, earn tokens", "route": "/quests"},
+            {"title": "Marketplace", "description": "Buy/sell audio + token assets", "route": "/marketplace"}
+        ]
+        return render_template("index.html", dapps=dapps)
+
+    return app
+
+
+    <!-- Recording -->
+    <div class="recording">
+        <h3>📼 Recording</h3>
+        <button id="start-recording">Start Recording</button>
+        <button id="stop-recording" disabled>Stop Recording</button>
+        <button id="playback-recording">Playback Recording</button>
+    </div>
+
+    <!-- Token Sending -->
+    <div class="token-selection">
+        <h3>💸 Send Token</h3>
+        <label for="token-select">Select Token:</label>
+        <select id="token-select">
+            <option value="">--Select a Token--</option>
+            <option value="SOL">SOL</option>
+            <option value="USDC">USDC</option>
+            <option value="ETH">ETH</option>
+            <option value="BNB">BNB</option>
+            <option value="ADA">ADA</option>
+        </select>
+        <button id="send-token">Send Token</button>
+    </div>
+
+    <!-- Wallet APIs -->
+    <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.30.2/lib/index.iife.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.10.0/dist/web3.min.js"></script>
+    <!-- Cardano wallets like Nami are injected into window.cardano -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
