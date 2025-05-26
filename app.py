@@ -1,4 +1,5 @@
 import os
+import web3
 import threading
 from flask import Flask, render_template, jsonify, request
 from flask_cors import CORS
