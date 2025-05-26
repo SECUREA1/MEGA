@@ -134,7 +134,7 @@
       </div>
     </div>
     <!-- DAPPS & Utility panel BELOW mint -->
-    <section class="dapp-list" id="dapps" style="display:none;">
+    <section class="dapp-list" id="dapps">
       <article class="dapp-card"><h2>Voice Changer</h2><p>Real-time audio manipulation</p><a class="launch-button" href="/voice">Launch</a></article>
       <article class="dapp-card"><h2>Quest Board</h2><p>Complete tasks, earn tokens</p><a class="launch-button" href="/quests">Launch</a></article>
       <article class="dapp-card"><h2>NFT Mixer</h2><p>Blend tokens and NFTs into new forms</p><a class="launch-button" href="/mixer">Launch</a></article>
@@ -157,15 +157,24 @@
       <button onclick="document.getElementById('utility-panel').style.display='none';" style="margin-top:0.5rem; padding:0.4rem 1rem; background:#b30000; color:#ffd700; border:2px solid #ffd700; border-radius:6px; cursor:pointer;">Close</button>
     </div>
     <footer>
-      <p>© 2025 ChainES Labs — Red &amp; Gold Edition</p>
+      <nav>
+        <a class="footer-link" href="/">Home</a>
+        <a class="footer-link" href="/voice">Voice Changer</a>
+        <a class="footer-link" href="/quests">Quest Board</a>
+        <a class="footer-link" href="/mixer">NFT Mixer</a>
+        <a class="footer-link" href="/nft">NFT Viewer</a>
+        <a class="footer-link" href="/game">Game Portal</a>
+        <a class="footer-link" href="/marketplace">Marketplace</a>
+      </nav>
+      <p style="margin-top:1rem;">© 2025 ChainES Labs — Red &amp; Gold Edition</p>
     </footer>
   </div>
   <script>
+    // --- Recording and Cropping Logic ---
     let mediaRecorder, audioChunks = [], timerInterval, seconds = 0, audioBlob = null, cropAudioBlob = null;
     let audioBuffer = null, audioDuration = 10, cropStart=0, cropEnd=10;
     let bar = null, ctx = null, waveformData = [], draggingHandle = null, dragOffset=0, playingCrop=false;
 
-    // --- Recording ---
     function startRecording() {
       audioChunks = [];
       navigator.mediaDevices.getUserMedia({ audio:true }).then(stream => {
@@ -462,6 +471,7 @@
       alert(`🎤 ${quantity}x "${title}" will be minted and sent to ${wallet} on ${currency} network.`);
     }
 
+    // --- Mic Gate & Panel Display ---
     document.getElementById("mint-mic").addEventListener("click", async ()=>{
       try {
         await navigator.mediaDevices.getUserMedia({audio:true});
@@ -477,4 +487,3 @@
   </script>
 </body>
 </html>
-
