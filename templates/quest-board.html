@@ -4,14 +4,23 @@
   <meta charset="UTF-8" />
   <title>Quest Board – Daily Mixer Token Rewards</title>
   <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.30.2/lib/index.iife.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+  <script src="https://unpkg.com/cardano-dapp-connector/dist/index.js"></script>
   <style>
     body { font-family:'Segoe UI',sans-serif; background:#0a0906; color:#ffd700; margin:0; min-height:100vh;}
     a { color:#ffd700;}
     h2 { text-align:center; margin-top:26px; margin-bottom: 16px;}
-    /* Rewards bar always 1 row, scrollable on small screens */
-    .rewards-bar-outer {
-      width: 100%; display: flex; justify-content: center; margin-bottom: 24px; margin-top: 4px; position: relative; z-index: 10;
+    .wallet-bar-top { display: flex; align-items: center; justify-content: flex-end; background: rgba(30,30,30,0.92); border-bottom: 2.5px solid #ffd700; padding: 0.73rem 2.1rem 0.73rem 1.4rem; border-radius: 0 0 17px 17px; font-size: 1.11em; min-height: 48px; position: sticky; top: 0; z-index:99; box-shadow: 0 5px 28px #ffd70016; }
+    .wallet-bar-top > * { margin-left: 1.4em; }
+    .wallet-bar-top select, .wallet-bar-top button, .wallet-bar-top input[type="text"] {
+      padding: 7px 13px; font-size: 1rem; border-radius: 7px; border: 1px solid #ffd70060;
+      background: #181818; color: #ffd700; outline: none; box-shadow: none; transition: border 0.2s;
     }
+    .wallet-bar-top button { background: #b30000; color: #ffd700; border: 1.5px solid #ffd700; cursor:pointer; font-weight:600; transition: background 0.18s;}
+    .wallet-bar-top button:hover, .wallet-bar-top select:focus { background: #ff0000; border: 1.5px solid #ffd700; }
+    .wallet-addr-mini { font-weight:600; background: #260101; border-radius: 6px; border: 1.1px solid #ffd700; padding: 4px 13px; font-size:1.04em; margin-left: 1.2em; }
+    .rewards-bar-outer { width: 100%; display: flex; justify-content: center; margin-bottom: 24px; margin-top: 4px; position: relative; z-index: 10; }
     .rewards-bar {
       display: flex; flex-direction: row; gap: 1em;
       background: rgba(30,30,30,0.92);
@@ -52,21 +61,9 @@
       justify-content: center;
       text-align: center;
     }
-    .reward-chip .emoji {
-      font-size: 1.43em;
-      margin-right: 0.08em;
-      flex-shrink:0;
-      display: block;
-    }
-    .reward-chip .reward-label {
-      font-size: 1.13em;
-      font-weight: 700;
-      letter-spacing: 0.01em;
-      display: block;
-      margin-right: 0.12em;
-      flex-shrink:0;
-      margin-bottom:0;
-    }
+    .reward-chip.disabled { opacity:0.45; cursor: not-allowed; pointer-events:none;}
+    .reward-chip .emoji { font-size: 1.43em; margin-right: 0.08em; flex-shrink:0; display: block;}
+    .reward-chip .reward-label { font-size: 1.13em; font-weight: 700; letter-spacing: 0.01em; display: block; margin-right: 0.12em; flex-shrink:0; margin-bottom:0;}
     .reward-chip .reward-live {
       background: #ffd700;
       color: #180c00;
@@ -86,10 +83,7 @@
       margin-top:0;
       margin-bottom:0;
     }
-    @keyframes livePulse {
-      0%,100% { box-shadow: 0 0 6px #ffd70033;}
-      50% { box-shadow: 0 0 22px #ffd70066;}
-    }
+    @keyframes livePulse { 0%,100% { box-shadow: 0 0 6px #ffd70033;} 50% { box-shadow: 0 0 22px #ffd70066;} }
     .reward-chip:hover, .reward-chip:focus {
       transform: scale(1.10) translateY(-2px);
       border: 2.2px solid #ffe066;
@@ -131,8 +125,8 @@
       .reward-chip { min-width: 72px; padding: 0.21em 0.12em; font-size: 0.91em; }
       .reward-chip .emoji { font-size: 1.18em;}
       .reward-chip .reward-label { font-size: 1.00em;}
+      .wallet-bar-top { font-size: 1em; padding: 0.73rem 0.5rem;}
     }
-
     .wallet-cta-block {
       max-width:570px; margin:38px auto 20px auto;
       background:linear-gradient(120deg,#232323 60%,#ffd7001a 100%);
@@ -224,445 +218,453 @@
   </style>
 </head>
 <body>
-<a href="/" style="margin-left:13px;">⬅ Back</a>
-<h2 style="margin-top:28px; margin-bottom:12px; font-size:2em;">
-  Quest Board: <span class="golden-glow">Daily Mixer Token Rewards</span>
-</h2>
-<!-- Rewards Bar -->
-<div class="rewards-bar-outer">
-  <div class="rewards-bar" id="rewards-bar"></div>
-</div>
-<div class="wallet-cta-block">
-  <div class="wallet-controls-row">
-    <label for="chain-select" style="font-weight:bold; font-size:1.07em;">Chain:</label>
+  <div class="wallet-bar-top">
+    <label for="chain-select">Chain:</label>
     <select id="chain-select">
-      <option value="solana">Solana</option>
-      <option value="ethereum">Ethereum</option>
-      <option value="bsc">BNB Chain</option>
-      <option value="cardano">Cardano</option>
+      <option value="solana">Solana (Phantom)</option>
+      <option value="ethereum">Ethereum (MetaMask)</option>
+      <option value="bsc">BNB Chain (MetaMask)</option>
+      <option value="cardano">Cardano (Nami/Eternl)</option>
       <option value="zorg">ZORG</option>
       <option value="rednode">REDNODE</option>
     </select>
-    <button id="connect-wallet">🔌 Connect Wallet</button>
+    <button id="connect-wallet">🔗 Connect Wallet</button>
     <button id="import-wallet">🔑 Import Wallet</button>
+    <input id="import-address" type="text" placeholder="Paste address and hit Enter" style="width:170px;display:none;" />
+    <span id="wallet-addr-mini" class="wallet-addr-mini"></span>
   </div>
-  <input id="import-address" type="text" placeholder="Paste address and click Import"
-    style="width:230px;display:none;margin-top:10px;" />
-  <div id="wallet-address"></div>
-</div>
-<div id="wallet-token-inventory"></div>
-<div class="admin-bar">
-  <span id="admin-status">Admin: <b id="is-admin">OFF</b></span>
-  <button onclick="toggleAdmin()">Toggle Admin</button>
-  <input type="password" id="admin-password" placeholder="Admin Password">
-  <span class="admin-hint">admin123 (demo)</span>
-</div>
-<div class="functions-panel" id="functions-panel">
-  <button onclick="showQuestCreator()" id="add-quest-btn" class="admin-only" style="display:none;">➕ Create Quest</button>
-  <button onclick="resetClaims()">🔄 Reset All Claims</button>
-  <button onclick="exportQuests()">⬇ Export Quests</button>
-  <button onclick="importQuestsPrompt()">⬆ Import Quests</button>
-  <label class="category-filter">Category:
-    <select id="category-select" onchange="renderQuests()">
-      <option value="">All</option>
-    </select>
-  </label>
-  <span id="quest-count"></span>
-</div>
-<div id="quest-creator-panel" style="display:none; background:#181818; padding:16px; border-radius:12px; margin:0 auto 22px auto; max-width:480px;">
-  <h3 style="margin-top:0;">Add/Edit Quest</h3>
-  <form id="quest-create-form">
-    <input type="hidden" id="edit-id" value="">
-    <input type="text" id="new-title" placeholder="Quest Title" required><br>
-    <textarea id="new-desc" placeholder="Quest Description" required></textarea><br>
-    <div id="admin-reward-types"></div>
-    <select id="new-badge">
-      <option value="guitar">Guitar</option>
-      <option value="stage">Stage</option>
-      <option value="beats">Beats</option>
-      <option value="mic">Mic Token</option>
-    </select>
-    <input type="text" id="new-category" placeholder="Category (ex: Social, NFT, Community)">
-    <br>
-    <button type="submit" id="quest-save-btn">Save Quest</button>
-    <button type="button" onclick="hideQuestCreator()">Cancel</button>
-  </form>
-</div>
-<div class="quest-container" id="quest-container"></div>
-<!-- ===== FOOTER: Dapp Tiles ===== -->
-<footer>
-  <div class="footer-wallet-bar"></div>
-  <div class="dapp-list">
-    <div class="dapp-card">
-      <b>Marketplace</b>
-      <div>Buy/sell audio, video, and 3D NFTs.</div>
-      <a href="/marketplace">Open</a>
-    </div>
-    <div class="dapp-card">
-      <b>NFT Viewer</b>
-      <div>View your NFTs with filters by collection, chain, and type.</div>
-      <a href="/nft-viewer">Open</a>
-    </div>
-    <div class="dapp-card">
-      <b>Token Mixer</b>
-      <div>DAW-style multi-track NFT/audio mixing, stretch, crop, mint.</div>
-      <a href="/token-mixer">Open</a>
-    </div>
-    <div class="dapp-card">
-      <b>Quest Board</b>
-      <div>Earn rewards, badges, and mixer tokens by completing quests.</div>
-      <a href="/quests">Open</a>
-    </div>
-    <div class="dapp-card">
-      <b>Voice Changer</b>
-      <div>Real-time audio manipulation and live effects.</div>
-      <a href="/voice">Open</a>
-    </div>
-    <div class="dapp-card">
-      <b>Game Portal</b>
-      <div>Play blockchain-based mini-game.</div>
-      <a href="/game">Open</a>
-    </div>
+  <h2 style="margin-top:28px; margin-bottom:12px; font-size:2em;">
+    Quest Board: <span class="golden-glow">Daily Mixer Token Rewards</span>
+  </h2>
+  <div class="rewards-bar-outer">
+    <div class="rewards-bar" id="rewards-bar"></div>
   </div>
-  <p style="text-align:center;margin:2.2em 0 0.2em 0;color:#ffcc70;font-size:1em;">
-    © 2025 ChainES Labs — Red &amp; Gold Edition
-  </p>
-</footer>
-<script>
-/* ====== REWARDS BAR LOGIC ====== */
-const TRACKS = [
-  {id:'voice',  emoji:'🎤', label:"Voice"},
-  {id:'beat',   emoji:'🥁', label:"Beat"},
-  {id:'fx',     emoji:'✨', label:"FX"},
-  {id:'melody', emoji:'🎶', label:"Melody"},
-  {id:'bass',   emoji:'🎸', label:"Bass"},
-  {id:'custom', emoji:'🧩', label:"Custom"}
-];
-const TRACK_LABELS = Object.fromEntries(TRACKS.map(t=>[t.id, `${t.emoji} ${t.label}`]));
-const TRACK_EMOJIS = Object.fromEntries(TRACKS.map(t=>[t.id, t.emoji]));
-let liveSupplies = {voice:18, beat:21, fx:15, melody:11, bass:13, custom:10};
+  <div class="wallet-cta-block">
+    <div class="wallet-controls-row"></div>
+    <div id="wallet-token-inventory"></div>
+  </div>
+  <div class="admin-bar">
+    <span id="admin-status">Admin: <b id="is-admin">OFF</b></span>
+    <button onclick="toggleAdmin()">Toggle Admin</button>
+    <input type="password" id="admin-password" placeholder="Admin Password">
+    <span class="admin-hint">admin123 (demo)</span>
+  </div>
+  <div class="functions-panel" id="functions-panel">
+    <button onclick="showQuestCreator()" id="add-quest-btn" class="admin-only" style="display:none;">➕ Create Quest</button>
+    <button onclick="resetClaims()">🔄 Reset All Claims</button>
+    <button onclick="exportQuests()">⬇ Export Quests</button>
+    <button onclick="importQuestsPrompt()">⬆ Import Quests</button>
+    <label class="category-filter">Category:
+      <select id="category-select" onchange="renderQuests()">
+        <option value="">All</option>
+      </select>
+    </label>
+    <span id="quest-count"></span>
+  </div>
+  <div id="quest-creator-panel" style="display:none; background:#181818; padding:16px; border-radius:12px; margin:0 auto 22px auto; max-width:480px;">
+    <h3 style="margin-top:0;">Add/Edit Quest</h3>
+    <form id="quest-create-form">
+      <input type="hidden" id="edit-id" value="">
+      <input type="text" id="new-title" placeholder="Quest Title" required><br>
+      <textarea id="new-desc" placeholder="Quest Description" required></textarea><br>
+      <div id="admin-reward-types"></div>
+      <select id="new-badge">
+        <option value="guitar">Guitar</option>
+        <option value="stage">Stage</option>
+        <option value="beats">Beats</option>
+        <option value="mic">Mic Token</option>
+      </select>
+      <input type="text" id="new-category" placeholder="Category (ex: Social, NFT, Community)">
+      <br>
+      <button type="submit" id="quest-save-btn">Save Quest</button>
+      <button type="button" onclick="hideQuestCreator()">Cancel</button>
+    </form>
+  </div>
+  <div class="quest-container" id="quest-container"></div>
+  <footer>
+    <p style="text-align:center;margin:2.2em 0 0.2em 0;color:#ffcc70;font-size:1em;">
+      © 2025 ChainES Labs — Red &amp; Gold Edition
+    </p>
+  </footer>
+  <!-- Dapp launcher footer -->
+  <section class="dapp-list" id="dapps" style="margin-bottom:44px;">
+    <article class="dapp-card"><h2>Voice Changer</h2><div>Real-time audio manipulation</div><a class="launch-button" href="/voice">Launch</a></article>
+    <article class="dapp-card"><h2>Quest Board</h2><div>Complete tasks, earn tokens</div><a class="launch-button" href="/quests">Launch</a></article>
+    <article class="dapp-card"><h2>NFT Mixer</h2><div>Blend tokens and NFTs into new forms</div><a class="launch-button" href="/mixer">Launch</a></article>
+    <article class="dapp-card"><h2>NFT Viewer</h2><div>Display owned NFTs</div><a class="launch-button" href="/nft">Launch</a></article>
+    <article class="dapp-card"><h2>Game Portal</h2><div>Play blockchain-based mini-game</div><a class="launch-button" href="/game">Launch</a></article>
+    <article class="dapp-card"><h2>Marketplace</h2><div>Buy/sell items with tokens</div><a class="launch-button" href="/marketplace">Launch</a></article>
+  </section>
+  <script>
+    // --- TRACKS & Reward State ---
+    const TRACKS = [
+      {id:'voice',  label:"🎤 Voice"},
+      {id:'beat',   label:"🥁 Beat"},
+      {id:'fx',     label:"✨ FX"},
+      {id:'melody', label:"🎶 Melody"},
+      {id:'bass',   label:"🎸 Bass"},
+      {id:'custom', label:"🧩 Custom"}
+    ];
 
-function renderRewardsBar() {
-  const bar = document.getElementById('rewards-bar');
-  bar.innerHTML = '';
-  TRACKS.forEach(track => {
-    bar.innerHTML += `
-      <div class="reward-chip" tabindex="0">
-        <span class="emoji">${track.emoji}</span>
-        <span class="reward-label">${track.label}</span>
-        <span class="reward-live" title="Live available">${liveSupplies[track.id]}</span>
-      </div>
-    `;
-  });
-}
-renderRewardsBar();
-
-/* ====== QUEST BOARD LOGIC ====== */
-const adminPassword = "admin123";
-const CLAIM_KEY_PREFIX = "quest_daily_";
-const ONE_DAY_MS = 24*60*60*1000;
-
-let quests = JSON.parse(localStorage.getItem("all_quests") || "[]");
-if (!quests.length) {
-  quests = [
-    { id: 1, title: "Bass Drop Challenge", desc: "Upload a bassline NFT to Twitter/X with #MixerBass.", rewards: { bass: 1 }, badge: "guitar", category: "Social" },
-    { id: 2, title: "Vocal Power", desc: "Record a short voice memo (10s+) and mint it as an NFT in the mixer.", rewards: { voice: 1 }, badge: "stage", category: "Community" },
-    { id: 3, title: "FX Wizard", desc: "Import an FX NFT into the Token Mixer.", rewards: { fx: 1 }, badge: "beats", category: "NFT" },
-    { id: 4, title: "Melody Maker", desc: "Create/upload a melody NFT and use it in your DAW mixer.", rewards: { melody: 1 }, badge: "beats", category: "Mixing" },
-    { id: 5, title: "Beat Boss", desc: "Collect a unique drum NFT, and use it in any mix.", rewards: { beat: 1 }, badge: "beats", category: "NFT" },
-    { id: 6, title: "Wildcard Customizer", desc: "Add a sample or effect as a custom NFT in your mixer.", rewards: { custom: 1 }, badge: "mic", category: "Custom" },
-    { id: 7, title: "Social Share", desc: "Share your DAW mix or track screenshot on Twitter with #TokenMixer.", rewards: { bass: 1, melody: 1 }, badge: "guitar", category: "Social" },
-    { id: 8, title: "Remix Master", desc: "Remix a track and publish it using at least three mixer rows.", rewards: { voice: 1, beat: 1, fx: 1 }, badge: "stage", category: "Mixing" },
-    { id: 9, title: "NFT Collector", desc: "Hold one NFT for each: Beat, FX, and Melody.", rewards: { beat: 1, fx: 1, melody: 1 }, badge: "beats", category: "NFT" },
-    { id: 10, title: "Full Band Creator", desc: "Fill every mixer row (Voice, Beat, FX, Melody, Bass, Custom) and export your mix.", rewards: { voice: 1, beat: 1, fx: 1, melody: 1, bass: 1, custom: 1 }, badge: "mic", category: "Mixing" }
-  ];
-}
-let isAdmin = !!localStorage.getItem("is_admin");
-document.getElementById("is-admin").innerText = isAdmin ? "ON" : "OFF";
-function toggleAdmin() {
-  const pw = document.getElementById("admin-password").value;
-  if(!isAdmin && pw === adminPassword) {
-    isAdmin = true;
-    localStorage.setItem("is_admin", "1");
-    document.getElementById("is-admin").innerText = "ON";
-    document.getElementById("add-quest-btn").style.display = "";
-  } else if(isAdmin) {
-    isAdmin = false;
-    localStorage.removeItem("is_admin");
-    document.getElementById("is-admin").innerText = "OFF";
-    document.getElementById("add-quest-btn").style.display = "none";
-  } else alert("Wrong password.");
-}
-if(isAdmin) document.getElementById("add-quest-btn").style.display = "";
-
-// === Wallet, Chains & Inventory State ===
-let chainSelect = document.getElementById("chain-select");
-let currentChain = chainSelect.value;
-let userWallet = null;
-let walletTokenInventory = {};
-function getTokenInventoryKey() {
-  return userWallet ? `mixer_tokens_${currentChain}_${userWallet}` : null;
-}
-function getUserInventory() {
-  if (!userWallet) return {};
-  let key = getTokenInventoryKey();
-  let data = key ? localStorage.getItem(key) : null;
-  let inv = {};
-  for (const t of TRACKS) inv[t.id] = 0;
-  if (data) {
-    try { let parsed = JSON.parse(data); Object.assign(inv, parsed); } catch {}
-  }
-  return inv;
-}
-function saveUserInventory(inv) {
-  if (!userWallet) return;
-  let key = getTokenInventoryKey();
-  localStorage.setItem(key, JSON.stringify(inv));
-}
-function renderWalletTokenInventory() {
-  if (!userWallet) {
-    document.getElementById("wallet-token-inventory").innerHTML = "";
-    return;
-  }
-  walletTokenInventory = getUserInventory();
-  let html = `<b>Your Mixer Track Tokens:</b><br>`;
-  for (let t of TRACKS) {
-    html += `<span class="token-balance">${t.emoji} ${t.label}: <b>${walletTokenInventory[t.id]||0}</b></span>`;
-  }
-  document.getElementById("wallet-token-inventory").innerHTML = html;
-}
-
-// === Chain/Wallet Connect UI Logic ===
-const connectBtn = document.getElementById("connect-wallet");
-const importBtn = document.getElementById("import-wallet");
-const importAddressInput = document.getElementById("import-address");
-const walletDisplay = document.getElementById("wallet-address");
-chainSelect.addEventListener("change", e => {
-  currentChain = e.target.value;
-  walletDisplay.innerText = ""; userWallet = null;
-  renderWalletTokenInventory();
-  renderQuests();
-});
-connectBtn.addEventListener("click", async () => {
-  if (window.ethereum) {
-    try {
-      await window.ethereum.request({ method: 'eth_requestAccounts' });
-      userWallet = window.ethereum.selectedAddress || (window.ethereum._state && window.ethereum._state.accounts && window.ethereum._state.accounts[0]);
-    } catch (e) { userWallet = null; }
-  }
-  if (!userWallet) userWallet = prompt("Paste your wallet address:") || "";
-  walletDisplay.innerText = userWallet ? `Wallet: ${userWallet}` : "";
-  renderWalletTokenInventory();
-  renderQuests();
-});
-importBtn.addEventListener("click", ()=>{
-  importAddressInput.style.display = "inline-block";
-  importAddressInput.value = "";
-  importAddressInput.focus();
-});
-importAddressInput.addEventListener("keydown", e=>{
-  if(e.key==="Enter" && importAddressInput.value.trim()) {
-    userWallet = importAddressInput.value.trim();
-    walletDisplay.innerText = userWallet ? `Wallet: ${userWallet}` : "";
-    importAddressInput.style.display = "none";
-    renderWalletTokenInventory();
-    renderQuests();
-  }
-});
-
-// === Badge Icons ===
-const badgeIcons = {
-  guitar: { emoji: "🎸", tooltip: "Guitar Badge" },
-  stage: { emoji: "🎤", tooltip: "Stage Badge" },
-  beats: { emoji: "🥁", tooltip: "Beats Badge" },
-  mic: { emoji: "🎤", tooltip: "Mic Token" }
-};
-function getClaimedKey(questId) {
-  return `${CLAIM_KEY_PREFIX}${currentChain}_${userWallet}_${questId}`;
-}
-
-// === Quest Board Rendering ===
-const questContainer = document.getElementById("quest-container");
-const questCount = document.getElementById("quest-count");
-const categorySelect = document.getElementById("category-select");
-function renderQuests() {
-  questCount.innerHTML = `Active Quests: <b>${quests.length}</b>`;
-  questContainer.innerHTML = "";
-  let cats = {};
-  quests.forEach(q=>{cats[q.category||"Uncategorized"]=1;});
-  categorySelect.innerHTML = `<option value="">All</option>`+Object.keys(cats).sort().map(c=>`<option>${c}</option>`).join("");
-  const catFilter = categorySelect.value;
-  const now = Date.now();
-  quests.filter(q=>!catFilter||q.category===catFilter).forEach((quest, idx) => {
-    const claimedQuestKey = getClaimedKey(quest.id);
-    const lastClaim = parseInt(localStorage.getItem(claimedQuestKey) || "0", 10);
-    let isClaimed = false, claimText = "Claim", claimDisabled = false, remHtml = "";
-    if (userWallet && lastClaim && now - lastClaim < ONE_DAY_MS) {
-      isClaimed = true;
-      claimDisabled = true;
-      const rem = ONE_DAY_MS - (now - lastClaim);
-      const hours = Math.floor(rem / 3600000), mins = Math.floor((rem % 3600000) / 60000);
-      claimText = `Claimed ✅`;
-      remHtml = `<span style="color:#ffd700b5; margin-left:9px;">(Next in ${hours}h ${mins}m)</span>`;
-    }
-    let rewardHtml = Object.entries(quest.rewards||{}).map(
-      ([type, amt]) =>
-        `<span class="reward-token"><span class="tok-emoji">${TRACK_EMOJIS[type]}</span> ${TRACK_LABELS[type].split(' ')[1]} ×${amt}</span>`
-    ).join('');
-    let adminTools = "";
-    if(isAdmin){
-      adminTools = `<div class="admin-controls">
-        <button onclick="editQuest(${quest.id})">Edit</button>
-        <button onclick="deleteQuest(${quest.id})">Delete</button>
-      </div>`;
-    }
-    let qElem = document.createElement("div");
-    qElem.className = "quest" + (isClaimed ? " locked" : " active");
-    qElem.innerHTML = `
-      <span class="icon-badge" title="${badgeIcons[quest.badge]?.tooltip||''}">${badgeIcons[quest.badge]?.emoji||"🏅"}</span>
-      <div class="quest-content">
-        <span class="quest-category">${quest.category||"Uncategorized"}</span>
-        <div class="quest-title">${quest.title}</div>
-        <div class="desc">${quest.desc}</div>
-        <div class="reward">Rewards: ${rewardHtml}</div>
-        <button ${claimDisabled ? "disabled" : ""} onclick="claimQuest(${quest.id})">
-          ${claimText}
-        </button>
-        ${remHtml}
-        ${adminTools}
-      </div>
-    `;
-    questContainer.appendChild(qElem);
-  });
-  renderWalletTokenInventory();
-}
-window.claimQuest = function(id) {
-  if (!userWallet) return alert("Connect wallet first!");
-  const quest = quests.find(q => q.id === id);
-  if (!quest) return;
-  const claimedQuestKey = getClaimedKey(quest.id);
-  const prevClaim = localStorage.getItem(claimedQuestKey);
-  if (prevClaim) {
-    const last = parseInt(prevClaim, 10);
-    const elapsed = Date.now() - last;
-    if (elapsed < ONE_DAY_MS) {
-      const rem = ONE_DAY_MS - elapsed;
-      const hours = Math.floor(rem / 3600000), mins = Math.floor((rem % 3600000) / 60000);
-      return alert(`You can claim this quest again in ${hours}h ${mins}m`);
-    }
-  }
-  let inv = getUserInventory();
-  for (const [type, amt] of Object.entries(quest.rewards||{})) {
-    inv[type] = (inv[type]||0) + amt;
-  }
-  saveUserInventory(inv);
-  localStorage.setItem(claimedQuestKey, Date.now().toString());
-  renderQuests();
-  alert(`✅ Claimed "${quest.title}" and earned mixer tokens!`);
-};
-window.editQuest = function(id){
-  const q = quests.find(q=>q.id===id);
-  if(!q) return;
-  document.getElementById("edit-id").value = q.id;
-  document.getElementById("new-title").value = q.title;
-  document.getElementById("new-desc").value = q.desc;
-  document.getElementById("new-badge").value = q.badge;
-  document.getElementById("new-category").value = q.category||"";
-  renderAdminRewardTypes(q.rewards);
-  showQuestCreator();
-};
-window.deleteQuest = function(id){
-  if(!isAdmin) return alert("Admin only!");
-  if(confirm("Delete this quest?")){
-    quests = quests.filter(q=>q.id!==id);
-    localStorage.setItem("all_quests", JSON.stringify(quests));
-    renderQuests();
-  }
-};
-function showQuestCreator() {
-  if(!isAdmin) return alert("Admin only");
-  renderAdminRewardTypes();
-  document.getElementById("quest-creator-panel").style.display = "block";
-}
-function hideQuestCreator() {
-  document.getElementById("quest-creator-panel").style.display = "none";
-  document.getElementById("edit-id").value = "";
-  document.getElementById("quest-create-form").reset();
-}
-function renderAdminRewardTypes(init) {
-  let html = "<b>Reward Mixer Tokens:</b><br>";
-  TRACKS.forEach(t => {
-    html += `<div class="reward-type-row">
-      <span>${t.emoji} ${t.label}</span>
-      <input type="number" min="0" id="reward-type-${t.id}" value="${(init&&init[t.id])||0}">
-    </div>`;
-  });
-  document.getElementById("admin-reward-types").innerHTML = html;
-}
-document.getElementById("quest-create-form").onsubmit = function(e) {
-  e.preventDefault();
-  const editId = document.getElementById("edit-id").value;
-  const title = document.getElementById("new-title").value.trim();
-  const desc = document.getElementById("new-desc").value.trim();
-  const badge = document.getElementById("new-badge").value;
-  const category = document.getElementById("new-category").value.trim();
-  let rewards = {};
-  TRACKS.forEach(t=>{
-    let val = parseInt(document.getElementById(`reward-type-${t.id}`).value)||0;
-    if(val>0) rewards[t.id]=val;
-  });
-  if(!title || !desc || !badge) return alert("Fill in all fields.");
-  if(editId){
-    const q = quests.find(q=>q.id==editId);
-    if(!q) return;
-    q.title = title; q.desc = desc; q.rewards = rewards; q.badge = badge; q.category = category;
-  } else {
-    const newId = quests.length ? Math.max(...quests.map(q=>q.id))+1 : 1;
-    quests.push({ id:newId, title, desc, rewards, badge, category });
-  }
-  localStorage.setItem("all_quests", JSON.stringify(quests));
-  hideQuestCreator();
-  renderQuests();
-};
-function resetClaims() {
-  if(confirm("Clear all quest claims and mixer tokens for this user?")) {
-    Object.keys(localStorage).forEach(key=>{
-      if(key.startsWith(CLAIM_KEY_PREFIX)||key.startsWith("mixer_tokens_")) localStorage.removeItem(key);
+    // --- Wallet Connection Logic ---
+    const chainSelect = document.getElementById("chain-select");
+    const connectBtn = document.getElementById("connect-wallet");
+    const importBtn = document.getElementById("import-wallet");
+    const importAddressInput = document.getElementById("import-address");
+    const walletMini = document.getElementById("wallet-addr-mini");
+    let currentChain = chainSelect.value;
+    let userWallet = "";
+    chainSelect.addEventListener("change", e => { 
+      currentChain = e.target.value; 
+      userWallet = ""; 
+      walletMini.textContent = ""; 
+      renderWalletTokenInventory(); 
+      renderRewardsBar(); 
+      renderQuests();
     });
-    renderQuests();
-    renderWalletTokenInventory();
-  }
-}
-function exportQuests() {
-  const data = JSON.stringify(quests, null, 2);
-  const blob = new Blob([data], {type:"application/json"});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a"); a.href = url; a.download="quests.json"; a.click();
-  URL.revokeObjectURL(url);
-}
-function importQuestsPrompt() {
-  const inp = document.createElement("input"); inp.type="file"; inp.accept="application/json";
-  inp.onchange = function(e){
-    const file = inp.files[0];
-    if(!file) return;
-    const reader = new FileReader();
-    reader.onload = function(ev){
-      try{
-        const imported = JSON.parse(ev.target.result);
-        if(Array.isArray(imported)) {
-          quests = imported;
-          localStorage.setItem("all_quests", JSON.stringify(quests));
-          renderQuests();
-        } else alert("Invalid file.");
-      }catch(e){ alert("Invalid file."); }
+    connectBtn.addEventListener("click", async () => {
+      if (currentChain === "solana") await connectPhantom();
+      else if (["ethereum", "bsc"].includes(currentChain)) await connectMetamask(currentChain);
+      else if (currentChain === "cardano") await connectCardano();
+      else await connectCustom();
+      renderWalletTokenInventory();
+      renderRewardsBar();
+      renderQuests();
+    });
+    importBtn.addEventListener("click", ()=>{
+      importAddressInput.style.display = "inline-block"; importAddressInput.value = ""; importAddressInput.focus();
+    });
+    importAddressInput.addEventListener("keydown", e=>{
+      if(e.key==="Enter" && importAddressInput.value.trim()) {
+        userWallet = importAddressInput.value.trim();
+        walletMini.textContent = `${currentChain.toUpperCase()}: ` + (userWallet.length>13 ? userWallet.slice(0,6)+"..."+userWallet.slice(-6) : userWallet);
+        importAddressInput.style.display = "none";
+        renderWalletTokenInventory(); renderRewardsBar(); renderQuests();
+      }
+    });
+    async function connectPhantom() {
+      if (window.solana?.isPhantom) {
+        const resp = await window.solana.connect();
+        userWallet = resp.publicKey.toString();
+        walletMini.textContent = `SOL: ${userWallet.slice(0,6)}...${userWallet.slice(-6)}`;
+      } else { alert("Phantom not found."); }
+    }
+    async function connectMetamask(chain) {
+      if (!window.ethereum) return alert("Metamask not found.");
+      await window.ethereum.request({ method: 'eth_requestAccounts' });
+      const provider = new ethers.providers.Web3Provider(window.ethereum);
+      const signer = provider.getSigner();
+      userWallet = await signer.getAddress();
+      walletMini.textContent = `${chain.toUpperCase()}: ${userWallet.slice(0,6)}...${userWallet.slice(-6)}`;
+    }
+    async function connectCardano() {
+      const api = window.cardano?.nami || window.cardano?.eternl;
+      if (!api) return alert("Install Nami or Eternl.");
+      const walletApi = await api.enable();
+      userWallet = await walletApi.getChangeAddress();
+      walletMini.textContent = `ADA: ${userWallet.slice(0,12)}...${userWallet.slice(-7)}`;
+    }
+    async function connectCustom() {
+      userWallet = prompt(`Enter your ${currentChain.toUpperCase()} wallet address:`);
+      if(userWallet) {
+        walletMini.textContent = `${currentChain.toUpperCase()}: ` + (userWallet.length>13 ? userWallet.slice(0,6)+"..."+userWallet.slice(-6) : userWallet);
+      }
+    }
+
+    // --- Per-wallet Reward Token Logic ---
+    function tokenKey() {
+      if (!userWallet) return null;
+      return `mixer_tokens_${currentChain}_${userWallet}`;
+    }
+    function getWalletTokenInventory() {
+      if (!userWallet) return {};
+      let key = tokenKey();
+      let data = key ? localStorage.getItem(key) : null;
+      let inv = {};
+      for (const t of TRACKS) inv[t.id] = 7; // Default: 7 per track per wallet
+      if (data) {
+        try { let parsed = JSON.parse(data); Object.assign(inv, parsed); } catch {}
+      }
+      return inv;
+    }
+    function saveWalletTokenInventory(inv) {
+      if (!userWallet) return;
+      localStorage.setItem(tokenKey(), JSON.stringify(inv));
+    }
+    function renderWalletTokenInventory() {
+      if (!userWallet) {
+        document.getElementById("wallet-token-inventory").innerHTML = "";
+        return;
+      }
+      let walletTokenInventory = getWalletTokenInventory();
+      let html = `<b>Your Mixer Track Tokens:</b><br>`;
+      for (let t of TRACKS) {
+        html += `<span class="token-balance">${t.label}: <b>${walletTokenInventory[t.id]||0}</b></span>`;
+      }
+      document.getElementById("wallet-token-inventory").innerHTML = html;
+    }
+    function renderRewardsBar() {
+      const bar = document.getElementById('rewards-bar');
+      let inv = getWalletTokenInventory();
+      bar.innerHTML = '';
+      TRACKS.forEach(track => {
+        bar.innerHTML += `
+          <div class="reward-chip${(inv[track.id]<=0)?' disabled':''}" tabindex="0">
+            <span class="emoji">${track.label.split(' ')[0]}</span>
+            <span class="reward-label">${track.label.replace(/^[^\s]+ /,'')}</span>
+            <span class="reward-live">${inv[track.id]||0} Live</span>
+          </div>
+        `;
+      });
+    }
+
+    // --- Quest Claim Logic ---
+    const adminPassword = "admin123";
+    const CLAIM_KEY_PREFIX = "quest_daily_";
+    const ONE_DAY_MS = 24*60*60*1000;
+
+    let quests = JSON.parse(localStorage.getItem("all_quests") || "[]");
+    if (!quests.length) {
+      quests = [
+        { id: 1, title: "Bass Drop Challenge", desc: "Upload a bassline NFT to Twitter/X with #MixerBass.", rewards: { bass: 1 }, badge: "guitar", category: "Social" },
+        { id: 2, title: "Vocal Power", desc: "Record a short voice memo (10s+) and mint it as an NFT in the mixer.", rewards: { voice: 1 }, badge: "stage", category: "Community" },
+        { id: 3, title: "FX Wizard", desc: "Import an FX NFT into the Token Mixer.", rewards: { fx: 1 }, badge: "beats", category: "NFT" },
+        { id: 4, title: "Melody Maker", desc: "Create/upload a melody NFT and use it in your DAW mixer.", rewards: { melody: 1 }, badge: "beats", category: "Mixing" },
+        { id: 5, title: "Beat Boss", desc: "Collect a unique drum NFT, and use it in any mix.", rewards: { beat: 1 }, badge: "beats", category: "NFT" },
+        { id: 6, title: "Wildcard Customizer", desc: "Add a sample or effect as a custom NFT in your mixer.", rewards: { custom: 1 }, badge: "mic", category: "Custom" },
+        { id: 7, title: "Social Share", desc: "Share your DAW mix or track screenshot on Twitter with #TokenMixer.", rewards: { bass: 1, melody: 1 }, badge: "guitar", category: "Social" },
+        { id: 8, title: "Remix Master", desc: "Remix a track and publish it using at least three mixer rows.", rewards: { voice: 1, beat: 1, fx: 1 }, badge: "stage", category: "Mixing" },
+        { id: 9, title: "NFT Collector", desc: "Hold one NFT for each: Beat, FX, and Melody.", rewards: { beat: 1, fx: 1, melody: 1 }, badge: "beats", category: "NFT" },
+        { id: 10, title: "Full Band Creator", desc: "Fill every mixer row (Voice, Beat, FX, Melody, Bass, Custom) and export your mix.", rewards: { voice: 1, beat: 1, fx: 1, melody: 1, bass: 1, custom: 1 }, badge: "mic", category: "Mixing" }
+      ];
+    }
+    let isAdmin = !!localStorage.getItem("is_admin");
+    document.getElementById("is-admin").innerText = isAdmin ? "ON" : "OFF";
+    function toggleAdmin() {
+      const pw = document.getElementById("admin-password").value;
+      if(!isAdmin && pw === adminPassword) {
+        isAdmin = true;
+        localStorage.setItem("is_admin", "1");
+        document.getElementById("is-admin").innerText = "ON";
+        document.getElementById("add-quest-btn").style.display = "";
+      } else if(isAdmin) {
+        isAdmin = false;
+        localStorage.removeItem("is_admin");
+        document.getElementById("is-admin").innerText = "OFF";
+        document.getElementById("add-quest-btn").style.display = "none";
+      } else alert("Wrong password.");
+    }
+    if(isAdmin) document.getElementById("add-quest-btn").style.display = "";
+
+    // === Badge Icons ===
+    const badgeIcons = {
+      guitar: { emoji: "🎸", tooltip: "Guitar Badge" },
+      stage: { emoji: "🎤", tooltip: "Stage Badge" },
+      beats: { emoji: "🥁", tooltip: "Beats Badge" },
+      mic: { emoji: "🎤", tooltip: "Mic Token" }
     };
-    reader.readAsText(file);
-  };
-  inp.click();
-}
-document.getElementById("category-select").onchange = renderQuests;
-renderQuests();
-renderWalletTokenInventory();
-</script>
+    function getClaimedKey(questId) {
+      return `${CLAIM_KEY_PREFIX}${currentChain}_${userWallet}_${questId}`;
+    }
+
+    // === Quest Board Rendering ===
+    const questContainer = document.getElementById("quest-container");
+    const questCount = document.getElementById("quest-count");
+    const categorySelect = document.getElementById("category-select");
+    function renderQuests() {
+      questCount.innerHTML = `Active Quests: <b>${quests.length}</b>`;
+      questContainer.innerHTML = "";
+      let cats = {};
+      quests.forEach(q=>{cats[q.category||"Uncategorized"]=1;});
+      categorySelect.innerHTML = `<option value="">All</option>`+Object.keys(cats).sort().map(c=>`<option>${c}</option>`).join("");
+      const catFilter = categorySelect.value;
+      const now = Date.now();
+      quests.filter(q=>!catFilter||q.category===catFilter).forEach((quest, idx) => {
+        const claimedQuestKey = getClaimedKey(quest.id);
+        const lastClaim = parseInt(localStorage.getItem(claimedQuestKey) || "0", 10);
+        let isClaimed = false, claimText = "Claim", claimDisabled = false, remHtml = "";
+        if (userWallet && lastClaim && now - lastClaim < ONE_DAY_MS) {
+          isClaimed = true;
+          claimDisabled = true;
+          const rem = ONE_DAY_MS - (now - lastClaim);
+          const hours = Math.floor(rem / 3600000), mins = Math.floor((rem % 3600000) / 60000);
+          claimText = `Claimed ✅`;
+          remHtml = `<span style="color:#ffd700b5; margin-left:9px;">(Next in ${hours}h ${mins}m)</span>`;
+        }
+        // Check if user has enough tokens for all rewards required for this quest
+        let enoughTokens = true;
+        let walletTokens = getWalletTokenInventory();
+        for (const [type, amt] of Object.entries(quest.rewards||{})) {
+          if ((walletTokens[type]||0) < amt) enoughTokens = false;
+        }
+        let rewardHtml = Object.entries(quest.rewards||{}).map(
+          ([type, amt]) =>
+            `<span class="reward-token"><span class="tok-emoji">${TRACKS.find(t=>t.id===type).label.split(' ')[0]}</span> ${type.charAt(0).toUpperCase()+type.slice(1)} ×${amt}</span>`
+        ).join('');
+        let adminTools = "";
+        if(isAdmin){
+          adminTools = `<div class="admin-controls">
+            <button onclick="editQuest(${quest.id})">Edit</button>
+            <button onclick="deleteQuest(${quest.id})">Delete</button>
+          </div>`;
+        }
+        let qElem = document.createElement("div");
+        qElem.className = "quest" + (isClaimed ? " locked" : (enoughTokens ? " active" : " locked"));
+        qElem.innerHTML = `
+          <span class="icon-badge" title="${badgeIcons[quest.badge]?.tooltip||''}">${badgeIcons[quest.badge]?.emoji||"🏅"}</span>
+          <div class="quest-content">
+            <span class="quest-category">${quest.category||"Uncategorized"}</span>
+            <div class="quest-title">${quest.title}</div>
+            <div class="desc">${quest.desc}</div>
+            <div class="reward">Rewards: ${rewardHtml}</div>
+            <button ${claimDisabled||!enoughTokens ? "disabled" : ""} onclick="claimQuest(${quest.id})">
+              ${claimText}
+            </button>
+            ${!enoughTokens ? `<span style="color:#ffd700b3; font-size:0.96em;">Not enough tokens</span>` : ""}
+            ${remHtml}
+            ${adminTools}
+          </div>
+        `;
+        questContainer.appendChild(qElem);
+      });
+      renderWalletTokenInventory();
+      renderRewardsBar();
+    }
+    window.claimQuest = function(id) {
+      if (!userWallet) return alert("Connect wallet first!");
+      const quest = quests.find(q => q.id === id);
+      if (!quest) return;
+      const claimedQuestKey = getClaimedKey(quest.id);
+      const prevClaim = localStorage.getItem(claimedQuestKey);
+      if (prevClaim) {
+        const last = parseInt(prevClaim, 10);
+        const elapsed = Date.now() - last;
+        if (elapsed < ONE_DAY_MS) {
+          const rem = ONE_DAY_MS - elapsed;
+          const hours = Math.floor(rem / 3600000), mins = Math.floor((rem % 3600000) / 60000);
+          return alert(`You can claim this quest again in ${hours}h ${mins}m`);
+        }
+      }
+      let inv = getWalletTokenInventory();
+      // Require enough tokens for ALL reward types before spending
+      for (const [type, amt] of Object.entries(quest.rewards||{})) {
+        if ((inv[type]||0) < amt) return alert(`You need at least ${amt} ${type} tokens to claim this quest!`);
+      }
+      // Deduct tokens for ALL rewards
+      for (const [type, amt] of Object.entries(quest.rewards||{})) {
+        inv[type] = (inv[type]||0) - amt;
+      }
+      saveWalletTokenInventory(inv);
+      localStorage.setItem(claimedQuestKey, Date.now().toString());
+      renderQuests();
+      alert(`✅ Claimed "${quest.title}" and spent tokens!`);
+    };
+    // --- All previous CRUD/admin/creator/reset logic is unchanged below ---
+    window.editQuest = function(id){
+      const q = quests.find(q=>q.id===id);
+      if(!q) return;
+      document.getElementById("edit-id").value = q.id;
+      document.getElementById("new-title").value = q.title;
+      document.getElementById("new-desc").value = q.desc;
+      document.getElementById("new-badge").value = q.badge;
+      document.getElementById("new-category").value = q.category||"";
+      renderAdminRewardTypes(q.rewards);
+      showQuestCreator();
+    };
+    window.deleteQuest = function(id){
+      if(!isAdmin) return alert("Admin only!");
+      if(confirm("Delete this quest?")){
+        quests = quests.filter(q=>q.id!==id);
+        localStorage.setItem("all_quests", JSON.stringify(quests));
+        renderQuests();
+      }
+    };
+    function showQuestCreator() {
+      if(!isAdmin) return alert("Admin only");
+      renderAdminRewardTypes();
+      document.getElementById("quest-creator-panel").style.display = "block";
+    }
+    function hideQuestCreator() {
+      document.getElementById("quest-creator-panel").style.display = "none";
+      document.getElementById("edit-id").value = "";
+      document.getElementById("quest-create-form").reset();
+    }
+    function renderAdminRewardTypes(init) {
+      let html = "<b>Reward Mixer Tokens:</b><br>";
+      TRACKS.forEach(t => {
+        html += `<div class="reward-type-row">
+          <span>${t.label}</span>
+          <input type="number" min="0" id="reward-type-${t.id}" value="${(init&&init[t.id])||0}">
+        </div>`;
+      });
+      document.getElementById("admin-reward-types").innerHTML = html;
+    }
+    document.getElementById("quest-create-form").onsubmit = function(e) {
+      e.preventDefault();
+      const editId = document.getElementById("edit-id").value;
+      const title = document.getElementById("new-title").value.trim();
+      const desc = document.getElementById("new-desc").value.trim();
+      const badge = document.getElementById("new-badge").value;
+      const category = document.getElementById("new-category").value.trim();
+      let rewards = {};
+      TRACKS.forEach(t=>{
+        let val = parseInt(document.getElementById(`reward-type-${t.id}`).value)||0;
+        if(val>0) rewards[t.id]=val;
+      });
+      if(!title || !desc || !badge) return alert("Fill in all fields.");
+      if(editId){
+        const q = quests.find(q=>q.id==editId);
+        if(!q) return;
+        q.title = title; q.desc = desc; q.rewards = rewards; q.badge = badge; q.category = category;
+      } else {
+        const newId = quests.length ? Math.max(...quests.map(q=>q.id))+1 : 1;
+        quests.push({ id:newId, title, desc, rewards, badge, category });
+      }
+      localStorage.setItem("all_quests", JSON.stringify(quests));
+      hideQuestCreator();
+      renderQuests();
+    };
+    function resetClaims() {
+      if(confirm("Clear all quest claims and mixer tokens for this user?")) {
+        Object.keys(localStorage).forEach(key=>{
+          if(key.startsWith(CLAIM_KEY_PREFIX)||key.startsWith("mixer_tokens_")) localStorage.removeItem(key);
+        });
+        renderQuests();
+        renderWalletTokenInventory();
+      }
+    }
+    function exportQuests() {
+      const data = JSON.stringify(quests, null, 2);
+      const blob = new Blob([data], {type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download="quests.json"; a.click();
+      URL.revokeObjectURL(url);
+    }
+    function importQuestsPrompt() {
+      const inp = document.createElement("input"); inp.type="file"; inp.accept="application/json";
+      inp.onchange = function(e){
+        const file = inp.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = function(ev){
+          try{
+            const imported = JSON.parse(ev.target.result);
+            if(Array.isArray(imported)) {
+              quests = imported;
+              localStorage.setItem("all_quests", JSON.stringify(quests));
+              renderQuests();
+            } else alert("Invalid file.");
+          }catch(e){ alert("Invalid file."); }
+        };
+        reader.readAsText(file);
+      };
+      inp.click();
+    }
+    document.getElementById("category-select").onchange = renderQuests;
+    // --- On page load ---
+    renderWalletTokenInventory();
+    renderRewardsBar();
+    renderQuests();
+  </script>
 </body>
 </html>
