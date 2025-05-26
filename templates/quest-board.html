@@ -8,160 +8,27 @@
     body { font-family:'Segoe UI',sans-serif; background:#0a0906; color:#ffd700; margin:0; min-height:100vh;}
     a { color:#ffd700;}
     h2 { text-align:center; margin-top:26px; margin-bottom: 16px;}
-    /* Rewards bar always 1 row, scrollable on small screens */
-    .rewards-bar-outer {
-      width: 100%; display: flex; justify-content: center; margin-bottom: 24px; margin-top: 4px; position: relative; z-index: 10;
-    }
-    .rewards-bar {
-      display: flex; flex-direction: row; gap: 1em;
-      background: rgba(30,30,30,0.92);
-      border: 2.5px solid #ffd700;
-      border-radius: 18px;
-      padding: 0.7em 1.1em;
-      box-shadow: 0 3px 28px #ffd7001c, 0 1px 12px #ffd70011;
-      overflow-x: auto; overflow-y: hidden;
-      max-width: 99vw;
-      scrollbar-width: thin;
-      scrollbar-color: #ffd700 #191919;
-      -webkit-overflow-scrolling: touch;
-      flex-wrap: nowrap !important;
-      transition: box-shadow 0.18s;
-    }
+    .rewards-bar-outer { width: 100%; display: flex; justify-content: center; margin-bottom: 24px; margin-top: 4px; position: relative; z-index: 10; }
+    .rewards-bar { display: flex; flex-direction: row; gap: 1em; background: rgba(30,30,30,0.92); border: 2.5px solid #ffd700; border-radius: 18px; padding: 0.7em 1.1em; box-shadow: 0 3px 28px #ffd7001c, 0 1px 12px #ffd70011; overflow-x: auto; overflow-y: hidden; max-width: 99vw; scrollbar-width: thin; scrollbar-color: #ffd700 #191919; -webkit-overflow-scrolling: touch; flex-wrap: nowrap !important; transition: box-shadow 0.18s; }
     .rewards-bar::-webkit-scrollbar { height: 7px; background: #191919; border-radius: 9px; }
     .rewards-bar::-webkit-scrollbar-thumb { background: #ffd70085; border-radius: 8px; }
-    .reward-chip {
-      background: linear-gradient(95deg,#ffd70022 70%,#fffbe640 100%);
-      border: 1.8px solid #ffd700bb;
-      border-radius: 11px;
-      color: #ffd700;
-      font-size: 1.13em;
-      font-weight: 600;
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-      gap: 0.5em;
-      min-width: 115px;
-      min-height: 68px;
-      box-shadow: 0 2px 13px #fffbe61a, 0 1.5px 8px #ffd70014;
-      cursor: pointer;
-      transition: transform 0.23s cubic-bezier(.25,1.5,.7,1.1), box-shadow 0.17s, border 0.18s;
-      outline: none;
-      white-space: nowrap;
-      position:relative;
-      padding: 0.52em 1em 0.52em 1em;
-      justify-content: center;
-      text-align: center;
-    }
-    .reward-chip .emoji {
-      font-size: 1.43em;
-      margin-right: 0.08em;
-      flex-shrink:0;
-      display: block;
-    }
-    .reward-chip .reward-label {
-      font-size: 1.13em;
-      font-weight: 700;
-      letter-spacing: 0.01em;
-      display: block;
-      margin-right: 0.12em;
-      flex-shrink:0;
-      margin-bottom:0;
-    }
-    .reward-chip .reward-live {
-      background: #ffd700;
-      color: #180c00;
-      font-size: 1.04em;
-      font-weight: 700;
-      padding: 0.17em 0.95em 0.13em 0.95em;
-      border-radius: 8px;
-      box-shadow:0 2px 7px #ffd70025;
-      letter-spacing: 0.01em;
-      opacity: 0.91;
-      border: 1.1px solid #ffec97;
-      margin-left: 0.69em;
-      position: relative;
-      animation: livePulse 1.9s infinite;
-      white-space:nowrap;
-      display: inline-block;
-      margin-top:0;
-      margin-bottom:0;
-    }
-    @keyframes livePulse {
-      0%,100% { box-shadow: 0 0 6px #ffd70033;}
-      50% { box-shadow: 0 0 22px #ffd70066;}
-    }
-    .reward-chip:hover, .reward-chip:focus {
-      transform: scale(1.10) translateY(-2px);
-      border: 2.2px solid #ffe066;
-      box-shadow: 0 3px 18px #ffd70040, 0 0.5px 4px #fffbe6;
-      background: linear-gradient(99deg,#fffbe655 80%,#ffd70033 100%);
-      outline: none;
-      opacity: 1;
-    }
-    @media (max-width: 900px) {
-      .rewards-bar { gap: 0.25em; padding: 0.5em 0.1em;}
-      .reward-chip {
-        flex-direction: column;
-        min-width: 82px;
-        min-height: 85px;
-        font-size: 0.99em;
-        padding: 0.38em 0.4em 0.36em 0.4em;
-        gap: 0.12em;
-        justify-content: center;
-        align-items: center;
-      }
-      .reward-chip .emoji {
-        font-size: 1.36em;
-        margin-bottom: 0.08em;
-        margin-right: 0;
-      }
-      .reward-chip .reward-label {
-        margin-right: 0;
-        font-size: 1.09em;
-        margin-bottom: 0.07em;
-      }
-      .reward-chip .reward-live {
-        margin-left: 0;
-        margin-top: 0.19em;
-        font-size: 1.03em;
-        padding: 0.19em 1.05em 0.16em 1.05em;
-      }
-    }
-    @media (max-width: 560px) {
-      .reward-chip { min-width: 72px; padding: 0.21em 0.12em; font-size: 0.91em; }
-      .reward-chip .emoji { font-size: 1.18em;}
-      .reward-chip .reward-label { font-size: 1.00em;}
-    }
-
-    .wallet-cta-block {
-      max-width:570px; margin:38px auto 20px auto;
-      background:linear-gradient(120deg,#232323 60%,#ffd7001a 100%);
-      border-radius:20px; box-shadow:0 2px 28px #ffd70033,0 1px 0 #fffbe611;
-      padding:32px 18px 25px 18px; text-align:center;
-    }
-    .wallet-controls-row {
-      display:flex; flex-wrap:wrap; gap:15px;
-      align-items:center; justify-content:center;
-      margin:16px auto 6px auto;
-    }
+    .reward-chip { background: linear-gradient(95deg,#ffd70022 70%,#fffbe640 100%); border: 1.8px solid #ffd700bb; border-radius: 11px; color: #ffd700; font-size: 1.13em; font-weight: 600; display: flex; flex-direction: row; align-items: center; gap: 0.5em; min-width: 115px; min-height: 68px; box-shadow: 0 2px 13px #fffbe61a, 0 1.5px 8px #ffd70014; cursor: pointer; transition: transform 0.23s cubic-bezier(.25,1.5,.7,1.1), box-shadow 0.17s, border 0.18s; outline: none; white-space: nowrap; position:relative; padding: 0.52em 1em 0.52em 1em; justify-content: center; text-align: center; }
+    .reward-chip .emoji { font-size: 1.43em; margin-right: 0.08em; flex-shrink:0; display: block; }
+    .reward-chip .reward-label { font-size: 1.13em; font-weight: 700; letter-spacing: 0.01em; display: block; margin-right: 0.12em; flex-shrink:0; margin-bottom:0; }
+    .reward-chip .reward-live { background: #ffd700; color: #180c00; font-size: 1.04em; font-weight: 700; padding: 0.17em 0.95em 0.13em 0.95em; border-radius: 8px; box-shadow:0 2px 7px #ffd70025; letter-spacing: 0.01em; opacity: 0.91; border: 1.1px solid #ffec97; margin-left: 0.69em; position: relative; animation: livePulse 1.9s infinite; white-space:nowrap; display: inline-block; margin-top:0; margin-bottom:0; }
+    @keyframes livePulse { 0%,100% { box-shadow: 0 0 6px #ffd70033;} 50% { box-shadow: 0 0 22px #ffd70066;} }
+    .reward-chip:hover, .reward-chip:focus { transform: scale(1.10) translateY(-2px); border: 2.2px solid #ffe066; box-shadow: 0 3px 18px #ffd70040, 0 0.5px 4px #fffbe6; background: linear-gradient(99deg,#fffbe655 80%,#ffd70033 100%); outline: none; opacity: 1; }
+    @media (max-width: 900px) { .rewards-bar { gap: 0.25em; padding: 0.5em 0.1em;} .reward-chip { flex-direction: column; min-width: 82px; min-height: 85px; font-size: 0.99em; padding: 0.38em 0.4em 0.36em 0.4em; gap: 0.12em; justify-content: center; align-items: center; } .reward-chip .emoji { font-size: 1.36em; margin-bottom: 0.08em; margin-right: 0; } .reward-chip .reward-label { margin-right: 0; font-size: 1.09em; margin-bottom: 0.07em; } .reward-chip .reward-live { margin-left: 0; margin-top: 0.19em; font-size: 1.03em; padding: 0.19em 1.05em 0.16em 1.05em; } }
+    @media (max-width: 560px) { .reward-chip { min-width: 72px; padding: 0.21em 0.12em; font-size: 0.91em; } .reward-chip .emoji { font-size: 1.18em;} .reward-chip .reward-label { font-size: 1.00em;} }
+    .wallet-cta-block { max-width:570px; margin:38px auto 20px auto; background:linear-gradient(120deg,#232323 60%,#ffd7001a 100%); border-radius:20px; box-shadow:0 2px 28px #ffd70033,0 1px 0 #fffbe611; padding:32px 18px 25px 18px; text-align:center; }
+    .wallet-controls-row { display:flex; flex-wrap:wrap; gap:15px; align-items:center; justify-content:center; margin:16px auto 6px auto; }
     .golden-glow { color:#ffd700; text-shadow:0 0 14px #ffd700bb,0 1px 0 #fffbe611;}
-    .functions-panel, .admin-bar {
-      display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:center;
-      margin:18px auto 10px auto;
-    }
+    .functions-panel, .admin-bar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:center; margin:18px auto 10px auto; }
     .functions-panel { background:#222213; border-radius:16px; padding:12px 14px;}
     .admin-bar { background:#181818; border-radius:11px; padding:9px 12px; margin-bottom:0;}
     .admin-bar input[type="password"] {width:80px;}
-    select, button, input[type="text"], input[type="number"], input[type="password"], textarea {
-      padding:7px 13px; margin:6px 3px; font-size:1rem;
-      border-radius:8px; border:1.5px solid #ffd70060;
-      background:#181818; color:#ffd700; outline:none;
-      box-shadow:none; transition:border 0.2s;
-    }
-    button {
-      background:#b30000; color:#ffd700; border:1.5px solid #ffd700;
-      font-weight:600; cursor:pointer; transition:background 0.18s;
-    }
+    select, button, input[type="text"], input[type="number"], input[type="password"], textarea { padding:7px 13px; margin:6px 3px; font-size:1rem; border-radius:8px; border:1.5px solid #ffd70060; background:#181818; color:#ffd700; outline:none; box-shadow:none; transition:border 0.2s; }
+    button { background:#b30000; color:#ffd700; border:1.5px solid #ffd700; font-weight:600; cursor:pointer; transition:background 0.18s; }
     button:hover, select:focus { background:#ff0000; border:1.5px solid #ffd700; }
     .admin-only { border:2.5px solid #ffd700cc; background:#2c230d; color:#ffd700;}
     .admin-hint { font-size:0.97em; color:#ffd700c0; margin-left:6px;}
@@ -169,51 +36,28 @@
     #wallet-token-inventory { margin:0 auto 18px auto; background:#232323; color:#ffd700; padding:14px 13px 10px 13px; border-radius:14px; box-shadow:0 2px 14px #ffd7002a; max-width:370px; font-size:1.11em;}
     #wallet-token-inventory .token-balance { margin-right:12px; display:inline-block; padding:5px 8px; border-radius:8px; background:#181818; color:#ffd700; border:1.5px solid #ffd70044;}
     .quest-container { display:flex; flex-direction:column; gap:32px; margin:0 auto 26px auto; max-width:760px;}
-    .quest {
-      background:linear-gradient(135deg,#232323 70%,#ffd7001f 100%);
-      border:3.5px solid #ffd700; border-radius:21px;
-      padding:22px 16px 16px 16px; box-shadow:0 2px 22px #ffd70048,0 1px 0 #fffbe611;
-      position:relative; min-height:130px; transition:box-shadow 0.18s;
-      display:flex; flex-direction:row; align-items:center; gap:24px;
-    }
+    .quest { background:linear-gradient(135deg,#232323 70%,#ffd7001f 100%); border:3.5px solid #ffd700; border-radius:21px; padding:22px 16px 16px 16px; box-shadow:0 2px 22px #ffd70048,0 1px 0 #fffbe611; position:relative; min-height:130px; transition:box-shadow 0.18s; display:flex; flex-direction:row; align-items:center; gap:24px; }
     .quest.locked { opacity:0.52; background:#343434; filter:grayscale(0.7);}
-    .quest .icon-badge {
-      width:64px; height:64px; border-radius:13px; border:3px solid #ffd700;
-      background:#fffbe6; display:flex; align-items:center; justify-content:center;
-      font-size:2.6em; margin-right:12px; box-shadow:0 0 18px #ffd700aa; flex-shrink:0;
-      transition:box-shadow 0.16s;
-    }
+    .quest .icon-badge { width:64px; height:64px; border-radius:13px; border:3px solid #ffd700; background:#fffbe6; display:flex; align-items:center; justify-content:center; font-size:2.6em; margin-right:12px; box-shadow:0 0 18px #ffd700aa; flex-shrink:0; transition:box-shadow 0.16s; }
     .quest-content { flex:1; display:flex; flex-direction:column; gap:2px;}
     .quest-title { font-size:1.21em; font-weight:bold; margin:0 0 3px 0; color:#fffbe6; letter-spacing:0.02em; text-shadow:0 1px 8px #ffd70033;}
     .quest .desc { margin-bottom:0.6em; color:#fff7c1; font-size:1.07em;}
     .quest .reward { margin-bottom:0.2em; font-size:1.09em; font-weight:600; color:#ffd700; display:flex; align-items:center; gap:10px;}
-    .reward-token {
-      background:linear-gradient(90deg,#fffbe6 70%,#ffd700 100%);
-      color:#b30000; border-radius:6px; padding:2px 10px 2px 8px;
-      font-weight:700; font-size:1.01em; box-shadow:0 0 6px #ffd70088;
-      margin-right:4px; display:inline-flex; align-items:center;
-    }
+    .reward-token { background:linear-gradient(90deg,#fffbe6 70%,#ffd700 100%); color:#b30000; border-radius:6px; padding:2px 10px 2px 8px; font-weight:700; font-size:1.01em; box-shadow:0 0 6px #ffd70088; margin-right:4px; display:inline-flex; align-items:center; }
     .reward-token .tok-emoji { margin-right:4px;}
-    .quest .quest-category {
-      font-size:0.94em; margin:2px 0 7px 0; color:#ffe066; font-weight:500;
-      background:#232310; border-radius:7px; padding:1px 10px; display:inline-block;
-      letter-spacing:0.04em;
-    }
+    .quest .quest-category { font-size:0.94em; margin:2px 0 7px 0; color:#ffe066; font-weight:500; background:#232310; border-radius:7px; padding:1px 10px; display:inline-block; letter-spacing:0.04em; }
     .quest .admin-controls { margin-top:7px; }
     .quest .admin-controls button { margin-right:7px; background:#ffd700; color:#b30000; border:1.5px solid #b30000; font-weight:700;}
     .quest .admin-controls button:hover { background:#fffbe6; color:#b30000;}
     .reward-type-row { display:flex; align-items:center; gap:8px; margin-bottom:6px;}
     .reward-type-row input[type="number"] { width:55px;}
     .category-filter {margin:0 6px;}
-    /* === Footer Tiles === */
+    #disconnect-wallet { background: #444; color: #ffd700; border: 1.5px solid #ffd700; font-weight: 600; margin-left: 8px; display: none; transition: background 0.18s; }
+    #disconnect-wallet:hover { background:#b30000; color:#fff; }
     footer { width:100%; margin:48px 0 0 0; padding:0 0 36px 0; background:transparent;}
     .footer-wallet-bar { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; align-items:center; margin-bottom:19px;}
     .dapp-list { display:flex; flex-wrap:wrap; gap:17px; justify-content:center;}
-    .dapp-card {
-      flex:1 1 140px; min-width:180px; max-width:210px;
-      background:#181818; border-radius:16px; border:2.5px solid #ffd700;
-      padding:15px 13px; text-align:center; box-shadow:0 2px 14px #ffd70018;
-    }
+    .dapp-card { flex:1 1 140px; min-width:180px; max-width:210px; background:#181818; border-radius:16px; border:2.5px solid #ffd700; padding:15px 13px; text-align:center; box-shadow:0 2px 14px #ffd70018; }
     .dapp-card b { color:#ffd700; font-size:1.12em;}
     .dapp-card div { color:#ffe066; font-size:0.99em; margin:8px 0 11px 0;}
     .dapp-card a { display:inline-block; padding:7px 22px; margin-top:3px; background:#ffd700; color:#b30000; font-weight:700; border-radius:7px; text-decoration:none; border:1.5px solid #b30000;}
@@ -228,7 +72,6 @@
 <h2 style="margin-top:28px; margin-bottom:12px; font-size:2em;">
   Quest Board: <span class="golden-glow">Daily Mixer Token Rewards</span>
 </h2>
-<!-- Rewards Bar -->
 <div class="rewards-bar-outer">
   <div class="rewards-bar" id="rewards-bar"></div>
 </div>
@@ -245,9 +88,9 @@
     </select>
     <button id="connect-wallet">🔌 Connect Wallet</button>
     <button id="import-wallet">🔑 Import Wallet</button>
+    <button id="disconnect-wallet" style="display:none;">🚫 Disconnect</button>
   </div>
-  <input id="import-address" type="text" placeholder="Paste address and click Import"
-    style="width:230px;display:none;margin-top:10px;" />
+  <input id="import-address" type="text" placeholder="Paste address and click Import" style="width:230px;display:none;margin-top:10px;" />
   <div id="wallet-address"></div>
 </div>
 <div id="wallet-token-inventory"></div>
@@ -289,40 +132,15 @@
   </form>
 </div>
 <div class="quest-container" id="quest-container"></div>
-<!-- ===== FOOTER: Dapp Tiles ===== -->
 <footer>
   <div class="footer-wallet-bar"></div>
   <div class="dapp-list">
-    <div class="dapp-card">
-      <b>Marketplace</b>
-      <div>Buy/sell audio, video, and 3D NFTs.</div>
-      <a href="/marketplace">Open</a>
-    </div>
-    <div class="dapp-card">
-      <b>NFT Viewer</b>
-      <div>View your NFTs with filters by collection, chain, and type.</div>
-      <a href="/nft-viewer">Open</a>
-    </div>
-    <div class="dapp-card">
-      <b>Token Mixer</b>
-      <div>DAW-style multi-track NFT/audio mixing, stretch, crop, mint.</div>
-      <a href="/token-mixer">Open</a>
-    </div>
-    <div class="dapp-card">
-      <b>Quest Board</b>
-      <div>Earn rewards, badges, and mixer tokens by completing quests.</div>
-      <a href="/quests">Open</a>
-    </div>
-    <div class="dapp-card">
-      <b>Voice Changer</b>
-      <div>Real-time audio manipulation and live effects.</div>
-      <a href="/voice">Open</a>
-    </div>
-    <div class="dapp-card">
-      <b>Game Portal</b>
-      <div>Play blockchain-based mini-game.</div>
-      <a href="/game">Open</a>
-    </div>
+    <div class="dapp-card"><b>Marketplace</b><div>Buy/sell audio, video, and 3D NFTs.</div><a href="/marketplace">Open</a></div>
+    <div class="dapp-card"><b>NFT Viewer</b><div>View your NFTs with filters by collection, chain, and type.</div><a href="/nft-viewer">Open</a></div>
+    <div class="dapp-card"><b>Token Mixer</b><div>DAW-style multi-track NFT/audio mixing, stretch, crop, mint.</div><a href="/token-mixer">Open</a></div>
+    <div class="dapp-card"><b>Quest Board</b><div>Earn rewards, badges, and mixer tokens by completing quests.</div><a href="/quests">Open</a></div>
+    <div class="dapp-card"><b>Voice Changer</b><div>Real-time audio manipulation and live effects.</div><a href="/voice">Open</a></div>
+    <div class="dapp-card"><b>Game Portal</b><div>Play blockchain-based mini-game.</div><a href="/game">Open</a></div>
   </div>
   <p style="text-align:center;margin:2.2em 0 0.2em 0;color:#ffcc70;font-size:1em;">
     © 2025 ChainES Labs — Red &amp; Gold Edition
@@ -422,6 +240,7 @@ function saveUserInventory(inv) {
 function renderWalletTokenInventory() {
   if (!userWallet) {
     document.getElementById("wallet-token-inventory").innerHTML = "";
+    disconnectBtn.style.display = "none";
     return;
   }
   walletTokenInventory = getUserInventory();
@@ -430,31 +249,68 @@ function renderWalletTokenInventory() {
     html += `<span class="token-balance">${t.emoji} ${t.label}: <b>${walletTokenInventory[t.id]||0}</b></span>`;
   }
   document.getElementById("wallet-token-inventory").innerHTML = html;
+  disconnectBtn.style.display = "inline-block";
 }
 
 // === Chain/Wallet Connect UI Logic ===
 const connectBtn = document.getElementById("connect-wallet");
 const importBtn = document.getElementById("import-wallet");
+const disconnectBtn = document.getElementById("disconnect-wallet");
 const importAddressInput = document.getElementById("import-address");
 const walletDisplay = document.getElementById("wallet-address");
-chainSelect.addEventListener("change", e => {
-  currentChain = e.target.value;
-  walletDisplay.innerText = ""; userWallet = null;
+
+function disconnectWallet() {
+  userWallet = null;
+  walletDisplay.innerText = "";
   renderWalletTokenInventory();
   renderQuests();
+  disconnectBtn.style.display = "none";
+}
+
+disconnectBtn.addEventListener("click", disconnectWallet);
+
+chainSelect.addEventListener("change", e => {
+  currentChain = e.target.value;
+  disconnectWallet();
 });
+
 connectBtn.addEventListener("click", async () => {
-  if (window.ethereum) {
-    try {
-      await window.ethereum.request({ method: 'eth_requestAccounts' });
-      userWallet = window.ethereum.selectedAddress || (window.ethereum._state && window.ethereum._state.accounts && window.ethereum._state.accounts[0]);
-    } catch (e) { userWallet = null; }
+  let address = null;
+  if (currentChain === "ethereum" || currentChain === "bsc") {
+    if (window.ethereum && window.ethereum.isMetaMask) {
+      try {
+        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        address = accounts && accounts[0];
+      } catch (e) { address = null; }
+      if (!address) alert("Please unlock or install MetaMask.");
+    }
+  } else if (currentChain === "solana") {
+    if (window.solana && window.solana.isPhantom) {
+      try {
+        const resp = await window.solana.connect();
+        address = resp && resp.publicKey && resp.publicKey.toString();
+      } catch (e) { address = null; }
+      if (!address) alert("Please unlock or install Phantom Wallet.");
+    }
+  } else if (currentChain === "cardano") {
+    if (window.cardano && window.cardano.nami) {
+      try {
+        await window.cardano.nami.enable();
+        const api = await window.cardano.nami.enable();
+        const addrs = await api.getUsedAddresses();
+        if (addrs && addrs.length) address = addrs[0];
+      } catch (e) { address = null; }
+      if (!address) alert("Please unlock or install Nami Wallet.");
+    }
   }
-  if (!userWallet) userWallet = prompt("Paste your wallet address:") || "";
+  if (!address) address = prompt("Paste your wallet address:") || "";
+  userWallet = address;
   walletDisplay.innerText = userWallet ? `Wallet: ${userWallet}` : "";
   renderWalletTokenInventory();
   renderQuests();
+  disconnectBtn.style.display = userWallet ? "inline-block" : "none";
 });
+
 importBtn.addEventListener("click", ()=>{
   importAddressInput.style.display = "inline-block";
   importAddressInput.value = "";
@@ -467,6 +323,7 @@ importAddressInput.addEventListener("keydown", e=>{
     importAddressInput.style.display = "none";
     renderWalletTokenInventory();
     renderQuests();
+    disconnectBtn.style.display = userWallet ? "inline-block" : "none";
   }
 });
 
@@ -663,6 +520,10 @@ function importQuestsPrompt() {
 document.getElementById("category-select").onchange = renderQuests;
 renderQuests();
 renderWalletTokenInventory();
+</script>
+</body>
+</html>
+
 </script>
 </body>
 </html>
