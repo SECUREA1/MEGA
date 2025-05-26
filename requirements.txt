@@ -10,3 +10,4 @@ pydub
 eventlet>=0.33.0
 flask_socketio>=5.3.6
 flask-login>=0.6.2
+web3
