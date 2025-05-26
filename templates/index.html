@@ -1,489 +1,381 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-  <title>OmConsole Voice Minting Dashboard</title>
-  <style>
-    body { margin:0; font-family:'Segoe UI',sans-serif; background:linear-gradient(to right,#7c0a02,#260101); color:#ffd700; text-align:center; }
-    .container { max-width:700px; margin:3rem auto; padding:2rem; background:rgba(255,215,0,0.03); border-radius:16px; border:2px solid #ffd700;}
-    h1 { font-size:2.5rem; }
-    .button-gate, .main-btn {
-      padding:1rem 2rem; font-size:1.1rem; border-radius:10px; border:2px solid #ffd700; color:#ffd700;
-      background:#b30000; cursor:pointer; margin:1rem 0; transition:background 0.2s;
-    }
-    .button-gate:hover, .main-btn:hover { background:#ff0000; }
-    .mint-panel { display:none; margin-top:2rem;}
-    #audioPlayback { display:none;}
-    #customBar { width:100%; max-width:550px; height:70px; background:#111; border-radius:8px; border:1px solid #ffd700; margin-top:1.2rem; display:block; }
-    .crop-controls { margin:1.2rem 0;}
-    #mint-ready-popup { margin:2rem 0 0 0; font-size:1.2rem;}
-    #mint-btn {display:none;}
-    .field { margin:0.6rem 0;}
-    input[type="number"], input[type="text"], select { width:75%; }
-    .form-label { font-weight:bold; margin-bottom:0.2rem;}
-    footer {margin-top:3rem; font-size:1rem; color:#ffcc70;}
-    @keyframes flash { 0%,100%{opacity:1;} 50%{opacity:0.2;} }
-    #red-dot { animation: flash 1s infinite; }
-    .dapp-list {
-      display: none;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 2rem;
-      margin-top: 2rem;
-    }
-    .dapp-card {
-      background: rgba(255, 215, 0, 0.05);
-      border: 2px solid #ffd700;
-      padding: 1.5rem;
-      border-radius: 15px;
-      transition: transform 0.3s ease;
-    }
-    .dapp-card:hover {
-      transform: scale(1.03);
-      background: rgba(255, 215, 0, 0.15);
-    }
-    .launch-button {
-      margin-top: 1rem;
-      padding: 0.6rem 1.2rem;
-      background: #b30000;
-      color: #ffd700;
-      border: 2px solid #ffd700;
-      border-radius: 8px;
-      text-decoration: none;
-      font-weight: bold;
-    }
-    .launch-button:hover { background: #ff0000; }
-    .utility-corner {
-      position: fixed; bottom: 25px; right: 25px;
-      background: #b30000; color: #ffd700;
-      padding: 0.8rem 1.2rem; font-size: 1rem;
-      border-radius: 10px; border: 2px solid #ffd700;
-      cursor: pointer; z-index: 1000; transition:background 0.3s;
-      display:none;
-    }
-    .utility-corner:hover { background: #ff0000; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <h1>🎤 Mint Your Mic to Unlock the Experience</h1>
-    <button class="button-gate" id="mint-mic">🔓 Mint Mic Token</button>
-    <div class="mint-panel" id="mic-tools">
-      <h2>🎙️ Record Your Voice</h2>
-      <div style="margin-bottom:1rem;">
-        <span id="red-dot" style="height:12px;width:12px;background:red;border-radius:50%;display:inline-block;visibility:hidden;"></span>
-        <span id="record-timer" style="margin-left:0.6rem; font-weight:bold;">00:00</span>
-      </div>
-      <div>
-        <button class="main-btn" onclick="startRecording()">🔴 Start Recording</button>
-        <button class="main-btn" onclick="stopRecording()">⏹️ Stop</button>
-      </div>
-      <audio controls id="audioPlayback"></audio>
+import os
+import threading
+import sqlite3
+from datetime import datetime
+from flask import (
+    Flask, render_template, jsonify, request, redirect, url_for,
+    session, send_from_directory
+)
+from flask_cors import CORS
+from flask_socketio import SocketIO
+from flask_login import (
+    LoginManager, UserMixin, login_user, login_required, logout_user, current_user
+)
+from web3 import Web3
+import requests
 
-      <div class="crop-controls" id="crop-panel" style="display:none;">
-        <canvas id="customBar" width="550" height="70"></canvas>
-        <div style="margin:0.5rem 0 0.6rem 0;">
-          <span id="cropStartVal">0.00s</span>
-          <span style="margin:0 1.2rem;">→</span>
-          <span id="cropEndVal">10.00s</span>
-        </div>
-        <div>
-          <button class="main-btn" onclick="previewCrop()">▶️ Preview Crop</button>
-          <button class="main-btn" id="cropButton" onclick="cropAudio()">✂️ Crop &amp; Save</button>
-        </div>
-        <audio controls id="cropPlayback" style="margin-top:1rem; display:none;"></audio>
-        <div id="mint-ready-popup" style="display:none;">
-          <span>📌 New Mic Token Ready!</span><br/>
-          <button class="main-btn" id="mint-btn" onclick="showMintFields()">Ready to Mint</button>
-        </div>
-      </div>
+# ────────────── App Setup ──────────────
+app = Flask(__name__, static_url_path='/static')
+app.secret_key = os.getenv("SECRET_KEY", "dev_key")
+CORS(app)
+socketio = SocketIO(app, cors_allowed_origins="*", async_mode="eventlet")
 
-      <!-- Mint fields: hidden until crop -->
-      <div id="mint-fields" style="display:none;">
-        <div class="field">
-          <label class="form-label" for="voiceTitle">🎧 Voice Title:</label><br/>
-          <input id="voiceTitle" placeholder="My First Voice" type="text"/>
-        </div>
-        <div class="field">
-          <label class="form-label">💱 Selected Currency: <span id="currencyLabel">--</span></label><br/>
-          <select id="currencyType" onchange="updateCurrencyLabel()">
-            <option value="">-- Choose Currency --</option>
-            <option value="usdc">USDC</option>
-            <option value="eth">ETH</option>
-            <option value="sol">SOL</option>
-            <option value="bnb">BNB</option>
-            <option value="zorg">ZORG</option>
-            <option value="cardano">Cardano</option>
-          </select>
-        </div>
-        <div class="field">
-          <label class="form-label" for="walletAddress">📬 Wallet Address:</label><br/>
-          <input id="walletAddress" placeholder="Enter wallet address" type="text"/>
-        </div>
-        <div class="field">
-          <label class="form-label" for="contractAddress">📜 Contract / Policy Address:</label><br/>
-          <input id="contractAddress" placeholder="Enter contract or policy address" type="text"/>
-        </div>
-        <div class="field">
-          <label class="form-label" for="mintQty">🔁 Quantity to Mint:</label><br/>
-          <input id="mintQty" max="25" min="1" type="number" value="1"/>
-        </div>
-        <div>
-          <button class="main-btn" onclick="sendVoiceToken()">🎤 Mint &amp; Send Voice</button>
-        </div>
-      </div>
-    </div>
-    <!-- DAPPS & Utility panel BELOW mint -->
-    <section class="dapp-list" id="dapps">
-      <article class="dapp-card"><h2>Voice Changer</h2><p>Real-time audio manipulation</p><a class="launch-button" href="/voice">Launch</a></article>
-      <article class="dapp-card"><h2>Quest Board</h2><p>Complete tasks, earn tokens</p><a class="launch-button" href="/quests">Launch</a></article>
-      <article class="dapp-card"><h2>NFT Mixer</h2><p>Blend tokens and NFTs into new forms</p><a class="launch-button" href="/mixer">Launch</a></article>
-      <article class="dapp-card"><h2>NFT Viewer</h2><p>Display owned NFTs</p><a class="launch-button" href="/nft">Launch</a></article>
-      <article class="dapp-card"><h2>Game Portal</h2><p>Play blockchain-based mini-game</p><a class="launch-button" href="/game">Launch</a></article>
-      <article class="dapp-card"><h2>Marketplace</h2><p>Buy/sell items with tokens</p><a class="launch-button" href="/marketplace">Launch</a></article>
-    </section>
-    <button class="utility-corner" id="utility-corner" onclick="document.getElementById('utility-panel').style.display='block';">
-      🛠️ Utility Tools
-    </button>
-    <div id="utility-panel" style="display:none; position:fixed; bottom:80px; right:25px; background:#260101; color:#ffd700; border:2px solid #ffd700; border-radius:10px; padding:1rem; width:260px; z-index:1000;">
-      <h3 style="margin-top:0;">🛠️ Utility Tools</h3>
-      <p><a href="/tracker" style="color:#ffd700; text-decoration:none;">📊 Token Tracker</a></p>
-      <p><a href="/voting" style="color:#ffd700; text-decoration:none;">🗳️ Voting System</a></p>
-      <p><a href="/analytics" style="color:#ffd700; text-decoration:none;">📈 Analytics Dashboard</a></p>
-      <hr style="border-color:#ffd700;"/>
-      <p><a href="/scripts" style="color:#ffd700; text-decoration:none;">📜 Script Runner</a></p>
-      <p><a href="/upload" style="color:#ffd700; text-decoration:none;">📂 Data Uploader</a></p>
-      <p><a href="/subscriptions" style="color:#ffd700; text-decoration:none;">🔔 Subscription Manager</a></p>
-      <button onclick="document.getElementById('utility-panel').style.display='none';" style="margin-top:0.5rem; padding:0.4rem 1rem; background:#b30000; color:#ffd700; border:2px solid #ffd700; border-radius:6px; cursor:pointer;">Close</button>
-    </div>
-    <footer>
-      <nav>
-        <a class="footer-link" href="/">Home</a>
-        <a class="footer-link" href="/voice">Voice Changer</a>
-        <a class="footer-link" href="/quests">Quest Board</a>
-        <a class="footer-link" href="/mixer">NFT Mixer</a>
-        <a class="footer-link" href="/nft">NFT Viewer</a>
-        <a class="footer-link" href="/game">Game Portal</a>
-        <a class="footer-link" href="/marketplace">Marketplace</a>
-      </nav>
-      <p style="margin-top:1rem;">© 2025 ChainES Labs — Red &amp; Gold Edition</p>
-    </footer>
-  </div>
-  <script>
-    // --- Recording and Cropping Logic ---
-    let mediaRecorder, audioChunks = [], timerInterval, seconds = 0, audioBlob = null, cropAudioBlob = null;
-    let audioBuffer = null, audioDuration = 10, cropStart=0, cropEnd=10;
-    let bar = null, ctx = null, waveformData = [], draggingHandle = null, dragOffset=0, playingCrop=false;
+# ────────────── Login Manager ──────────────
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = "login"
 
-    function startRecording() {
-      audioChunks = [];
-      navigator.mediaDevices.getUserMedia({ audio:true }).then(stream => {
-        mediaRecorder = new MediaRecorder(stream);
-        mediaRecorder.start();
-        seconds = 0;
-        document.getElementById("red-dot").style.visibility = "visible";
-        document.getElementById("record-timer").textContent = "00:00";
-        timerInterval = setInterval(() => {
-          seconds++;
-          document.getElementById("record-timer").textContent = `${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
-        }, 1000);
-        mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
-        mediaRecorder.onstop = () => {
-          audioBlob = new Blob(audioChunks, {type:'audio/wav'});
-          let url = URL.createObjectURL(audioBlob);
-          let audioEl = document.getElementById("audioPlayback");
-          audioEl.src = url; audioEl.style.display="none"; // Use custom bar
-          // Decode and draw waveform
-          let reader = new FileReader();
-          reader.onload = function(ev) {
-            let ac = new AudioContext();
-            ac.decodeAudioData(ev.target.result).then(buf=>{
-              audioBuffer = buf;
-              audioDuration = buf.duration;
-              cropStart = 0;
-              cropEnd = audioDuration;
-              document.getElementById('cropStartVal').textContent = '0.00s';
-              document.getElementById('cropEndVal').textContent = audioDuration.toFixed(2)+'s';
-              bar = document.getElementById("customBar");
-              ctx = bar.getContext('2d');
-              drawBar();
-              document.getElementById("crop-panel").style.display = "block";
-              document.getElementById("cropButton").disabled = false;
-              document.getElementById("mint-ready-popup").style.display = "none";
-              document.getElementById("cropPlayback").style.display = "none";
-              cropAudioBlob = null;
-              setupBarEvents();
-            });
-          };
-          reader.readAsArrayBuffer(audioBlob);
-          clearInterval(timerInterval);
-          document.getElementById("red-dot").style.visibility = "hidden";
-          document.getElementById("record-timer").textContent = "00:00";
-          alert("⏹️ Recording stopped.");
-        };
-        setTimeout(()=>{ if(mediaRecorder.state==="recording"){ mediaRecorder.stop(); } },10000);
-        alert("🎙️ Recording started...");
-      });
+# ────────────── Blueprints Registration ──────────────
+try:
+    from marketplace.routes import marketplace_bp
+    app.register_blueprint(marketplace_bp)
+except ImportError:
+    pass
+try:
+    from token_mixer import mixer_bp
+    app.register_blueprint(mixer_bp)
+except ImportError:
+    pass
+try:
+    from nft import nft_bp
+    app.register_blueprint(nft_bp)
+except ImportError:
+    pass
+
+# ────────────── Database Setup ──────────────
+DB_PATH = os.path.join('database', 'admin.db')
+os.makedirs('database', exist_ok=True)
+
+def init_db():
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+    c.execute('''CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, password TEXT)''')
+    c.execute('''CREATE TABLE IF NOT EXISTS collections (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT)''')
+    c.execute('''CREATE TABLE IF NOT EXISTS archetypes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, collection_id INTEGER)''')
+    c.execute('''CREATE TABLE IF NOT EXISTS tokens (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, archetype_id INTEGER)''')
+    if not c.execute("SELECT * FROM users WHERE username='chaines'").fetchone():
+        c.execute("INSERT INTO users (username, password) VALUES (?, ?)", ('chaines', 'winner'))
+    c.execute('''CREATE TABLE IF NOT EXISTS leaderboard (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, wallet TEXT, chain TEXT, rewards INTEGER DEFAULT 0
+    )''')
+    conn.commit()
+    conn.close()
+init_db()
+
+# ────────────── User class for Flask-Login ──────────────
+class User(UserMixin):
+    def __init__(self, id, username):
+        self.id = id
+        self.username = username
+
+@login_manager.user_loader
+def load_user(user_id):
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+    c.execute("SELECT id, username FROM users WHERE id=?", (user_id,))
+    result = c.fetchone()
+    conn.close()
+    if result:
+        return User(id=result[0], username=result[1])
+    return None
+
+# ────────────── DApp List (centralize here) ──────────────
+DAPPS = [
+    {"title": "Voice Changer", "description": "Real-time voice effects", "route": "/voice_changer"},
+    {"title": "Quest Board", "description": "Earn tokens via blockchain quests", "route": "/quest_board"},
+    {"title": "NFT Viewer", "description": "Connect your wallet to view NFTs", "route": "/nft_viewer"},
+    {"title": "Marketplace", "description": "Buy & sell NFTs or assets", "route": "/marketplace"},
+    {"title": "Token Mixer", "description": "Blend tokens to create new assets", "route": "/token_mixer"},
+]
+
+# ────────────── Web3 Setup (update your keys and contract addresses) ──────────────
+ETH_RPC = "https://mainnet.infura.io/v3/YOUR_INFURA_PROJECT_ID"
+BSC_RPC = "https://bsc-dataseed.binance.org/"
+CARDANO_API = "https://cardano-mainnet.blockfrost.io/api/v0"
+BLOCKFROST_KEY = "your_blockfrost_api_key"
+ETH_token_address = "0xYourERC20TokenAddress"
+BSC_token_address = "0xYourBNBTokenAddress"
+ERC20_ABI = [
+    {
+        "constant": True,
+        "inputs": [{"name": "_owner", "type": "address"}],
+        "name": "balanceOf",
+        "outputs": [{"name": "balance", "type": "uint256"}],
+        "type": "function",
     }
-    function stopRecording() {
-      if(mediaRecorder && mediaRecorder.state==="recording") {
-        mediaRecorder.stop();
-        clearInterval(timerInterval);
-        document.getElementById("red-dot").style.visibility = "hidden";
-        document.getElementById("record-timer").textContent = "00:00";
-      }
-    }
+]
+eth_web3 = Web3(Web3.HTTPProvider(ETH_RPC))
+bsc_web3 = Web3(Web3.HTTPProvider(BSC_RPC))
+erc20_contract_eth = eth_web3.eth.contract(address=Web3.toChecksumAddress(ETH_token_address), abi=ERC20_ABI)
+erc20_contract_bsc = bsc_web3.eth.contract(address=Web3.toChecksumAddress(BSC_token_address), abi=ERC20_ABI)
 
-    // --- Custom playback/crop bar logic ---
-    function drawBar(playPos = null) {
-      if (!ctx || !audioBuffer) return;
-      ctx.clearRect(0,0,bar.width,bar.height);
-      // Draw waveform
-      let W = bar.width, H = bar.height;
-      ctx.save();
-      ctx.translate(0, H/2);
-      ctx.strokeStyle = "#ffd700";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      let data = audioBuffer.getChannelData(0);
-      let step = Math.floor(data.length/W);
-      for (let i=0; i<W; i++) {
-        let min = 1.0, max = -1.0;
-        for(let j=0;j<step;j++){
-          let datum = data[(i*step)+j] || 0;
-          if (datum < min) min = datum;
-          if (datum > max) max = datum;
-        }
-        ctx.moveTo(i, min*H/2);
-        ctx.lineTo(i, max*H/2);
-      }
-      ctx.stroke();
-      ctx.restore();
+# ────────────── Dashboard & DApp UI Routes ──────────────
+@app.route("/")
+def home():
+    return render_template("index.html", dapps=DAPPS, current_year=datetime.now().year)
 
-      // Draw crop region
-      let x1 = timeToX(cropStart), x2 = timeToX(cropEnd);
-      ctx.fillStyle = "rgba(255,215,0,0.13)";
-      ctx.fillRect(x1,0, x2-x1,H);
+@app.route("/voice_changer")
+def voice_changer():
+    return render_template("voice_changer.html")
 
-      // Draw handles
-      drawHandle(x1, H);
-      drawHandle(x2, H);
+@app.route("/quest_board")
+def quest_board():
+    return render_template("quest_board.html")
 
-      // Draw crop times
-      ctx.fillStyle = "#ffd700";
-      ctx.font = "bold 13px Segoe UI";
-      ctx.textAlign = "center";
-      ctx.fillText(cropStart.toFixed(2)+'s', x1, 15);
-      ctx.fillText(cropEnd.toFixed(2)+'s', x2, 15);
+@app.route("/nft_viewer")
+def nft_viewer():
+    return render_template("nft_viewer.html")
 
-      // Draw playback position if any
-      if (playPos!==null) {
-        let px = timeToX(playPos);
-        ctx.strokeStyle = "#ff0033";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(px,0); ctx.lineTo(px,H);
-        ctx.stroke();
-      }
-    }
-    function drawHandle(x, H) {
-      ctx.save();
-      ctx.strokeStyle = "#b30000";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(x,0); ctx.lineTo(x,H);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(x, H/2, 9, 0, 2*Math.PI);
-      ctx.fillStyle = "#ffd700";
-      ctx.globalAlpha = 0.85;
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = "#b30000";
-      ctx.stroke();
-      ctx.restore();
-    }
-    function timeToX(t) { return Math.max(0, Math.min(bar.width-1, t/audioDuration*bar.width)); }
-    function xToTime(x) { return Math.max(0, Math.min(audioDuration, x/bar.width*audioDuration)); }
+@app.route("/marketplace")
+def marketplace_page():
+    return render_template("marketplace.html")
 
-    function setupBarEvents() {
-      let dragging = false, whichHandle = null;
-      bar.onmousedown = function(e){
-        let rect = bar.getBoundingClientRect();
-        let x = e.clientX - rect.left;
-        let distStart = Math.abs(x - timeToX(cropStart));
-        let distEnd = Math.abs(x - timeToX(cropEnd));
-        if (distStart < 14) { dragging=true; whichHandle='start'; }
-        else if (distEnd < 14) { dragging=true; whichHandle='end'; }
-        else { // seek/play from position
-          previewAt(xToTime(x));
-        }
-      };
-      bar.onmousemove = function(e){
-        if (!dragging) return;
-        let rect = bar.getBoundingClientRect();
-        let x = e.clientX - rect.left;
-        let t = xToTime(x);
-        if (whichHandle==='start') {
-          cropStart = Math.max(0, Math.min(cropEnd-0.01, t));
-        } else if (whichHandle==='end') {
-          cropEnd = Math.max(cropStart+0.01, Math.min(audioDuration, t));
-        }
-        document.getElementById('cropStartVal').textContent = cropStart.toFixed(2)+'s';
-        document.getElementById('cropEndVal').textContent = cropEnd.toFixed(2)+'s';
-        drawBar();
-      };
-      document.onmouseup = function(e){ dragging=false; whichHandle=null; };
-    }
+@app.route("/token_mixer")
+def token_mixer_page():
+    return render_template("token_mixer.html")
 
-    // --- Click to seek/play ---
-    function previewAt(t) {
-      if (!audioBuffer) return;
-      let ctx2 = new (window.AudioContext || window.webkitAudioContext)();
-      let source = ctx2.createBufferSource();
-      source.buffer = audioBuffer;
-      source.connect(ctx2.destination);
-      source.start(0, t, 1.5); // play 1.5s segment
-      // Animate playhead
-      let playPos = t, startTime = performance.now();
-      function animatePlayhead(ts){
-        let elapsed = (ts-startTime)/1000;
-        drawBar(playPos+elapsed);
-        if (elapsed < 1.5) requestAnimationFrame(animatePlayhead);
-        else drawBar();
-      }
-      animatePlayhead(performance.now());
-      source.onended = () => { drawBar(); };
-    }
+# ────────────── Login/Logout/Admin ──────────────
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    error = None
+    if request.method == 'POST':
+        username = request.form['username']
+        password = request.form['password']
+        conn = sqlite3.connect(DB_PATH)
+        c = conn.cursor()
+        c.execute("SELECT id, username FROM users WHERE username=? AND password=?", (username, password))
+        result = c.fetchone()
+        conn.close()
+        if result:
+            user = User(id=result[0], username=result[1])
+            login_user(user)
+            return redirect(url_for('admin_panel'))
+        else:
+            error = "Invalid credentials"
+    return render_template('login.html', error=error)
 
-    // --- Preview Crop Playback ---
-    function previewCrop() {
-      if(!audioBuffer) return alert("No audio to preview.");
-      let ctx2 = new (window.AudioContext || window.webkitAudioContext)();
-      let len = cropEnd-cropStart;
-      let startSample = Math.floor(cropStart*audioBuffer.sampleRate);
-      let endSample = Math.floor(cropEnd*audioBuffer.sampleRate);
-      let cropLen = endSample-startSample;
-      let cropBuf = ctx2.createBuffer(audioBuffer.numberOfChannels, cropLen, audioBuffer.sampleRate);
-      for(let ch=0;ch<audioBuffer.numberOfChannels;ch++)
-        cropBuf.getChannelData(ch).set(audioBuffer.getChannelData(ch).slice(startSample,endSample));
-      let source = ctx2.createBufferSource();
-      source.buffer = cropBuf;
-      source.connect(ctx2.destination);
-      source.start(0);
-      // Animate bar during crop preview
-      let playPos = cropStart, startTime = performance.now();
-      function animatePlayhead(ts){
-        let elapsed = (ts-startTime)/1000;
-        drawBar(playPos+elapsed);
-        if (elapsed < len) requestAnimationFrame(animatePlayhead);
-        else drawBar();
-      }
-      animatePlayhead(performance.now());
-      source.onended = () => { drawBar(); };
-      // Play in mini <audio> too:
-      let offline = new OfflineAudioContext(audioBuffer.numberOfChannels, cropLen, audioBuffer.sampleRate);
-      let s2 = offline.createBufferSource();
-      s2.buffer = cropBuf;
-      s2.connect(offline.destination); s2.start();
-      offline.startRendering().then(rendered=>{
-        let wavBlob = bufferToWavBlob(rendered);
-        let audioEl = document.getElementById("cropPlayback");
-        audioEl.src = URL.createObjectURL(wavBlob);
-        audioEl.style.display = "block";
-        audioEl.play();
-      });
-    }
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    return redirect(url_for('home'))
 
-    // --- Crop & Save Logic ---
-    function cropAudio() {
-      if(!audioBuffer) return alert("No audio recorded to crop.");
-      if(cropEnd<=cropStart) return alert("End must be after Start.");
-      let ctx2 = new (window.AudioContext || window.webkitAudioContext)();
-      let startSample = Math.floor(cropStart*audioBuffer.sampleRate);
-      let endSample = Math.floor(cropEnd*audioBuffer.sampleRate);
-      let cropLen = endSample-startSample;
-      let cropBuf = ctx2.createBuffer(audioBuffer.numberOfChannels, cropLen, audioBuffer.sampleRate);
-      for(let ch=0;ch<audioBuffer.numberOfChannels;ch++)
-        cropBuf.getChannelData(ch).set(audioBuffer.getChannelData(ch).slice(startSample,endSample));
-      let offlineCtx = new OfflineAudioContext(cropBuf.numberOfChannels, cropLen, audioBuffer.sampleRate);
-      let source = offlineCtx.createBufferSource();
-      source.buffer = cropBuf; source.connect(offlineCtx.destination); source.start();
-      offlineCtx.startRendering().then(rendered=>{
-        cropAudioBlob = bufferToWavBlob(rendered);
-        let audioEl = document.getElementById("cropPlayback");
-        audioEl.src = URL.createObjectURL(cropAudioBlob);
-        audioEl.style.display = "block";
-        document.getElementById("mint-ready-popup").style.display = "block";
-        document.getElementById("mint-btn").style.display = "inline-block";
-        document.getElementById("cropButton").disabled = true;
-      });
-    }
+@app.route('/admin')
+@login_required
+def admin_panel():
+    return render_template('admin.html', user=current_user.username)
 
-    function bufferToWavBlob(buffer) {
-      let numChannels = buffer.numberOfChannels, sampleRate = buffer.sampleRate, bitDepth=16;
-      let length = buffer.length * numChannels * 2 + 44;
-      let view = new DataView(new ArrayBuffer(length));
-      function writeStr(v, off, s) { for(let i=0;i<s.length;i++)v.setUint8(off+i,s.charCodeAt(i)); }
-      let o=0; writeStr(view,o,'RIFF'); o+=4;
-      view.setUint32(o, length-8, true); o+=4;
-      writeStr(view,o,'WAVE'); o+=4; writeStr(view,o,'fmt '); o+=4;
-      view.setUint32(o, 16, true); o+=4;
-      view.setUint16(o, 1, true); o+=2;
-      view.setUint16(o, numChannels, true); o+=2;
-      view.setUint32(o, sampleRate, true); o+=4;
-      view.setUint32(o, sampleRate*numChannels*2, true); o+=4;
-      view.setUint16(o, numChannels*2, true); o+=2;
-      view.setUint16(o, bitDepth, true); o+=2;
-      writeStr(view,o,'data'); o+=4;
-      view.setUint32(o, length-o-4, true); o+=4;
-      for(let i=0;i<buffer.length;i++)
-        for(let ch=0;ch<numChannels;ch++) {
-          let sample = buffer.getChannelData(ch)[i];
-          sample = Math.max(-1,Math.min(1,sample));
-          sample = sample<0?sample*32768:sample*32767;
-          view.setInt16(o, sample, true); o+=2;
-        }
-      return new Blob([view], {type:'audio/wav'});
-    }
+# ────────────── API: Collections, Archetypes, Tokens ──────────────
+@app.route('/api/collections', methods=['GET', 'POST'])
+@login_required
+def collections_api():
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+    if request.method == 'POST':
+        name = request.json.get('name')
+        c.execute("INSERT INTO collections (name) VALUES (?)", (name,))
+        conn.commit()
+        conn.close()
+        return jsonify({"status": "Collection added"}), 201
+    else:
+        c.execute("SELECT * FROM collections")
+        results = [{"id": row[0], "name": row[1]} for row in c.fetchall()]
+        conn.close()
+        return jsonify(results)
 
-    function showMintFields() {
-      document.getElementById("mint-fields").style.display = "block";
-      document.getElementById("mint-btn").style.display = "none";
-    }
+@app.route('/api/archetypes', methods=['GET', 'POST'])
+@login_required
+def archetypes_api():
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+    if request.method == 'POST':
+        name = request.json.get('name')
+        collection_id = request.json.get('collection_id')
+        c.execute("INSERT INTO archetypes (name, collection_id) VALUES (?, ?)", (name, collection_id))
+        conn.commit()
+        conn.close()
+        return jsonify({"status": "Archetype added"}), 201
+    else:
+        c.execute("SELECT * FROM archetypes")
+        results = [{"id": row[0], "name": row[1], "collection_id": row[2]} for row in c.fetchall()]
+        conn.close()
+        return jsonify(results)
 
-    function updateCurrencyLabel() {
-      const label = document.getElementById("currencyLabel");
-      const select = document.getElementById("currencyType");
-      const selected = select.options[select.selectedIndex].text;
-      label.textContent = selected;
-    }
+@app.route('/api/tokens', methods=['GET', 'POST'])
+@login_required
+def tokens_api():
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+    if request.method == 'POST':
+        name = request.json.get('name')
+        archetype_id = request.json.get('archetype_id')
+        c.execute("INSERT INTO tokens (name, archetype_id) VALUES (?, ?)", (name, archetype_id))
+        conn.commit()
+        conn.close()
+        return jsonify({"status": "Token added"}), 201
+    else:
+        c.execute("SELECT * FROM tokens")
+        results = [{"id": row[0], "name": row[1], "archetype_id": row[2]} for row in c.fetchall()]
+        conn.close()
+        return jsonify(results)
 
-    function sendVoiceToken() {
-      const title = document.getElementById("voiceTitle").value;
-      const quantity = parseInt(document.getElementById("mintQty").value);
-      const wallet = document.getElementById("walletAddress").value;
-      const currency = document.getElementById("currencyLabel").textContent;
-      if(!title || !wallet || !currency) return alert("Please complete all fields before minting.");
-      if(quantity<1 || quantity>25) return alert("Please choose a quantity between 1 and 25.");
-      let toMint = cropAudioBlob;
-      if(!toMint) return alert("Please crop and save your voice before minting.");
-      alert(`🎤 ${quantity}x "${title}" will be minted and sent to ${wallet} on ${currency} network.`);
-    }
+# ────────────── Leaderboard and Quest API ──────────────
+@app.route('/api/claim', methods=['POST'])
+def claim_quest():
+    data = request.json
+    wallet = data.get('wallet')
+    chain = data.get('chain')
+    reward = int(data.get('reward', 0))
 
-    // --- Mic Gate & Panel Display ---
-    document.getElementById("mint-mic").addEventListener("click", async ()=>{
-      try {
-        await navigator.mediaDevices.getUserMedia({audio:true});
-        alert("✅ Mic Token Verified. Welcome!");
-        document.getElementById("mic-tools").style.display="block";
-        document.getElementById("mint-mic").style.display="none";
-        // SHOW DAPPS and UTILITY BUTTON
-        document.getElementById("dapps").style.display = "grid";
-        document.getElementById("utility-corner").style.display = "block";
-        document.getElementById("utility-panel").style.display = "none";
-      } catch (err) { alert("❌ Mic access denied. Cannot continue."); }
-    });
-  </script>
-</body>
-</html>
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+
+    c.execute("SELECT * FROM leaderboard WHERE wallet=? AND chain=?", (wallet, chain))
+    row = c.fetchone()
+    if row:
+        c.execute("UPDATE leaderboard SET rewards = rewards + ? WHERE wallet=? AND chain=?", (reward, wallet, chain))
+    else:
+        c.execute("INSERT INTO leaderboard (wallet, chain, rewards) VALUES (?, ?, ?)", (wallet, chain, reward))
+
+    conn.commit()
+    conn.close()
+
+    return jsonify({"status": "Success", "message": "Reward recorded."})
+
+@app.route('/api/leaderboard', methods=['GET'])
+def get_leaderboard():
+    conn = sqlite3.connect(DB_PATH)
+    c = conn.cursor()
+    c.execute("SELECT wallet, chain, rewards FROM leaderboard ORDER BY rewards DESC LIMIT 10")
+    top_players = [{"wallet": w, "chain": ch, "rewards": r} for w, ch, r in c.fetchall()]
+    conn.close()
+    return jsonify(top_players)
+
+# ────────────── API: Token Verification ──────────────
+@app.route('/api/verify-token', methods=['POST'])
+def verify_token():
+    data = request.json
+    wallet = data.get("walletAddress")
+    chain = data.get("chain")  # 'ethereum', 'bsc', or 'cardano'
+    required_tokens = float(data.get("requiredTokens", 1))
+
+    try:
+        if chain == 'ethereum':
+            balance = eth_web3.fromWei(erc20_contract_eth.functions.balanceOf(wallet).call(), 'ether')
+        elif chain == 'bsc':
+            balance = bsc_web3.fromWei(erc20_contract_bsc.functions.balanceOf(wallet).call(), 'ether')
+        elif chain == 'cardano':
+            headers = {"project_id": BLOCKFROST_KEY}
+            response = requests.get(f"{CARDANO_API}/addresses/{wallet}", headers=headers)
+            response.raise_for_status()
+            assets = response.json().get("amount", [])
+            ada_balance = next((float(a['quantity']) / 1e6 for a in assets if a["unit"] == "lovelace"), 0)
+            balance = ada_balance
+        else:
+            return jsonify({"status": "Error", "message": "Unsupported chain"}), 400
+
+        if balance < required_tokens:
+            return jsonify({"status": "Error", "balance": float(balance), "message": "Insufficient tokens"}), 403
+
+        return jsonify({"status": "Success", "balance": float(balance), "message": "Access granted"})
+
+    except Exception as e:
+        return jsonify({"status": "Error", "message": str(e)}), 500
+
+# ────────────── Static File Serve Fallback ──────────────
+@app.route('/static/<path:path>')
+def send_static(path):
+    return send_from_directory('static', path)
+
+# ────────────── Optional: Local Audio Sandbox ──────────────
+AUDIO_LOCAL = os.getenv("AUDIO_MODEL_LOCAL", "0") == "1"
+if AUDIO_LOCAL:
+    try:
+        import sounddevice as sd
+        import numpy as np
+    except ImportError:
+        AUDIO_LOCAL = False
+
+if AUDIO_LOCAL:
+    fs, block, channels = 44100, 1024, 1
+
+    class _P:
+        rec, buf, evt = False, [], threading.Event()
+    _p, _t, _lock = _P(), None, threading.Lock()
+
+    def _mic_cb(indata, outdata, frames, *_):
+        pcm = indata[:, 0].copy()
+        if _p.rec:
+            with _lock:
+                _p.buf.append(pcm.copy())
+        outdata[:] = pcm.reshape(-1, channels)
+
+    def _mic_worker():
+        with sd.Stream(channels=channels, samplerate=fs, blocksize=block, callback=_mic_cb):
+            while not _p.evt.is_set():
+                sd.sleep(100)
+
+    @app.route("/api/start", methods=["POST"])
+    def api_start():
+        global _t
+        if _t and _t.is_alive():
+            return jsonify(status="already running")
+        _p.evt.clear()
+        _t = threading.Thread(target=_mic_worker, daemon=True)
+        _t.start()
+        return jsonify(status="started")
+
+    @app.route("/api/stop", methods=["POST"])
+    def api_stop():
+        _p.evt.set()
+        return jsonify(status="stopped")
+
+    @app.route("/api/record", methods=["POST"])
+    def api_record():
+        action = request.json.get("action")
+        if action == "start":
+            with _lock:
+                _p.buf = []
+            _p.rec = True
+            return jsonify(status="recording")
+        if action == "stop":
+            _p.rec = False
+            return jsonify(status="stopped")
+        return jsonify(error="invalid action"), 400
+
+    @app.route("/api/playback", methods=["GET"])
+    def api_play():
+        with _lock:
+            if not _p.buf:
+                return jsonify(status="no audio")
+            data = np.concatenate(_p.buf)
+
+        def _out(outdata, frames, *_):
+            nonlocal data
+            chunk, data = data[:frames], data[frames:]
+            outdata[: len(chunk)] = chunk.reshape(-1, channels)
+            if len(data) == 0:
+                raise sd.CallbackStop()
+
+        with sd.OutputStream(channels=channels, samplerate=fs, callback=_out):
+            sd.sleep(int(len(data) / fs * 1000) + 100)
+        return jsonify(status="played")
+else:
+    def _not_avail():
+        return jsonify(error="Audio features not available"), 501
+
+    app.add_url_rule("/api/start", view_func=_not_avail, methods=["POST"])
+    app.add_url_rule("/api/stop", view_func=_not_avail, methods=["POST"])
+    app.add_url_rule("/api/record", view_func=_not_avail, methods=["POST"])
+    app.add_url_rule("/api/playback", view_func=_not_avail, methods=["GET"])
+
+# ────────────── Run App ──────────────
+if __name__ == "__main__":
+    if app.secret_key == "dev_key":
+        print("⚠  Using development secret key – set SECRET_KEY for production.")
+    socketio.run(app, host="0.0.0.0", port=5000, debug=True)
+
