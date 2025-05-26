@@ -3,114 +3,407 @@
 <head>
   <meta charset="UTF-8" />
   <title>NFT Viewer</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Model Viewer for GLB -->
   <script type="module" src="https://unpkg.com/@google/model-viewer/dist/model-viewer.min.js"></script>
   <style>
     body {
-      background: black;
-      color: white;
-      font-family: sans-serif;
+      background: #090909;
+      color: #ffd700;
+      font-family: 'Segoe UI',sans-serif;
+      margin:0; padding:0;
+      min-height:100vh;
     }
+    a { color: #ffd700;}
+    h2 {text-align:center; margin-top:32px; margin-bottom: 18px;}
+
+    .rewards-bar-outer {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      margin-bottom: 26px;
+      position: relative;
+      z-index: 10;
+    }
+    .rewards-bar {
+      display: flex;
+      flex-direction: row;
+      gap: 1em;
+      background: rgba(30,30,30,0.92);
+      border: 2.5px solid #ffd700;
+      border-radius: 18px;
+      padding: 0.7em 1.1em;
+      box-shadow: 0 3px 28px #ffd7001c, 0 1px 12px #ffd70011;
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 99vw;
+      scrollbar-width: thin;
+      scrollbar-color: #ffd700 #191919;
+      -webkit-overflow-scrolling: touch;
+      flex-wrap: nowrap !important;
+      transition: box-shadow 0.18s;
+    }
+    .rewards-bar::-webkit-scrollbar {
+      height: 7px;
+      background: #191919;
+      border-radius: 9px;
+    }
+    .rewards-bar::-webkit-scrollbar-thumb {
+      background: #ffd70085;
+      border-radius: 8px;
+    }
+    .reward-chip {
+      background: linear-gradient(95deg,#ffd70022 70%,#fffbe640 100%);
+      border: 1.8px solid #ffd700bb;
+      border-radius: 11px;
+      color: #ffd700;
+      font-size: 1.13em;
+      font-weight: 600;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 0.5em;
+      min-width: 118px;
+      min-height: 68px;
+      box-shadow: 0 2px 13px #fffbe61a, 0 1.5px 8px #ffd70014;
+      cursor: pointer;
+      transition: transform 0.23s cubic-bezier(.25,1.5,.7,1.1), box-shadow 0.17s, border 0.18s;
+      outline: none;
+      white-space: nowrap;
+      position:relative;
+      padding: 0.52em 1em 0.52em 1em;
+      justify-content: center;
+      text-align: center;
+    }
+    .reward-chip .emoji {
+      font-size: 1.43em;
+      margin-right: 0.08em;
+      flex-shrink:0;
+      display: block;
+    }
+    .reward-chip .reward-label {
+      font-size: 1.06em;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      display: block;
+      margin-right: 0.12em;
+      flex-shrink:0;
+      margin-bottom:0;
+    }
+    .reward-chip .reward-live {
+      background: #ffd700;
+      color: #180c00;
+      font-size: 0.98em;
+      font-weight: 700;
+      padding: 0.17em 0.95em 0.13em 0.95em;
+      border-radius: 8px;
+      box-shadow:0 2px 7px #ffd70025;
+      letter-spacing: 0.01em;
+      opacity: 0.91;
+      border: 1.1px solid #ffec97;
+      margin-left: 0.69em;
+      position: relative;
+      animation: livePulse 1.9s infinite;
+      white-space:nowrap;
+      display: inline-block;
+      margin-top:0;
+      margin-bottom:0;
+    }
+    @keyframes livePulse {
+      0%,100% { box-shadow: 0 0 6px #ffd70033;}
+      50% { box-shadow: 0 0 22px #ffd70066;}
+    }
+    .reward-chip:hover, .reward-chip:focus {
+      transform: scale(1.10) translateY(-2px);
+      border: 2.2px solid #ffe066;
+      box-shadow: 0 3px 18px #ffd70040, 0 0.5px 4px #fffbe6;
+      background: linear-gradient(99deg,#fffbe655 80%,#ffd70033 100%);
+      outline: none;
+      opacity: 1;
+    }
+    @media (max-width: 900px) {
+      .rewards-bar { gap: 0.25em; padding: 0.5em 0.1em;}
+      .reward-chip {
+        flex-direction: column;
+        min-width: 82px;
+        min-height: 85px;
+        font-size: 0.99em;
+        padding: 0.38em 0.4em 0.36em 0.4em;
+        gap: 0.12em;
+        justify-content: center;
+        align-items: center;
+      }
+      .reward-chip .emoji {
+        font-size: 1.36em;
+        margin-bottom: 0.08em;
+        margin-right: 0;
+      }
+      .reward-chip .reward-label {
+        margin-right: 0;
+        font-size: 1.09em;
+        margin-bottom: 0.07em;
+      }
+      .reward-chip .reward-live {
+        margin-left: 0;
+        margin-top: 0.19em;
+        font-size: 1.03em;
+        padding: 0.19em 1.05em 0.16em 1.05em;
+      }
+    }
+    @media (max-width: 560px) {
+      .reward-chip { min-width: 72px; padding: 0.21em 0.12em; font-size: 0.91em; }
+      .reward-chip .emoji { font-size: 1.18em;}
+      .reward-chip .reward-label { font-size: 1.00em;}
+    }
+
     .nft-grid {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       gap: 20px;
-      margin-top: 20px;
+      margin-top: 25px;
+      padding-bottom:50px;
     }
     .nft-card {
-      background: rgba(255,255,255,0.05);
-      border: 1px solid #333;
-      border-radius: 12px;
-      padding: 15px;
-      width: 320px;
+      background: rgba(30,30,30,0.98);
+      border: 3px solid #ffd700;
+      box-shadow:
+        0 0 0 3px #ffec97cc,
+        0 0 16px 3px #ffd70044,
+        0 8px 30px #29050533;
+      border-radius: 22px;
+      padding: 16px 12px 14px 12px;
+      width: 340px;
+      text-align: center;
+      position:relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height:340px;
+      gap:8px;
+      margin-bottom:8px;
+      background-image: linear-gradient(135deg, #181818 82%, #ffd70022 100%);
+      transition: box-shadow 0.18s;
+    }
+    .golden-window {
+      position: relative;
+      background: linear-gradient(120deg, #fffbe6 0%, #ffe066 60%, #ffd700 100%);
+      border: 3px solid #ffd700;
+      box-shadow: 0 0 0 2px #ffec97aa, 0 0 24px 3px #ffd70055;
+      border-radius: 15px;
+      margin: 0 auto 10px auto;
+      padding: 10px 8px 8px 8px;
+      width: 98%;
+      min-height: 170px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 2;
+      transition: box-shadow 0.16s;
+    }
+    .nft-card h4 {margin:8px 0 7px 0;font-size:1.14em;}
+    .nft-card small {color:#ffec97;}
+    .nft-card .price-chain {margin:5px 0 6px 0; font-size:0.98em;}
+    .nft-card .btn-row {display:flex;gap:7px;justify-content:center;margin-top:6px;}
+    .nft-card .btn-row button {padding:6px 9px;}
+
+    .dapp-list {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.6rem;
+      margin-top: 2.4rem;
+      margin-bottom: 1.4rem;
+      max-width: 900px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .dapp-card {
+      background: rgba(255, 215, 0, 0.05);
+      border: 2px solid #ffd700;
+      padding: 1.5rem;
+      border-radius: 15px;
+      transition: transform 0.3s ease;
       text-align: center;
     }
-    model-viewer, video, img, audio {
-      width: 100%;
-      border-radius: 10px;
+    .dapp-card:hover {
+      transform: scale(1.03);
+      background: rgba(255, 215, 0, 0.15);
     }
-    select, button {
-      padding: 6px 10px;
-      margin: 5px;
+    .launch-button {
+      margin-top: 1rem;
+      padding: 0.6rem 1.2rem;
+      background: #b30000;
+      color: #ffd700;
+      border: 2px solid #ffd700;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    .launch-button:hover { background: #ff0000; }
+    @media (max-width: 850px) {
+      .dapp-list { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 650px) {
+      .dapp-list { grid-template-columns: 1fr; gap: 1.1em;}
+      .nft-card { width:97vw; min-width:unset; }
+      .nft-grid { gap:10px;}
+    }
+    .wallet-section {
+      text-align: center;
+      margin: 1.2em auto 1.8em auto;
+      padding: 1.1em 0.7em;
+      background: rgba(30,30,30,0.82);
+      border: 2px solid #ffd700;
+      border-radius: 13px;
+      max-width: 520px;
+      box-shadow: 0 2px 15px #ffd70011;
+    }
+    .wallet-section select, .wallet-section button, .wallet-section input[type="text"] {
+      padding: 7px 13px;
+      margin: 6px 3px;
       font-size: 1rem;
+      border-radius: 7px;
+      border: 1px solid #ffd70060;
+      background: #181818;
+      color: #ffd700;
+      outline: none;
+      box-shadow: none;
+      transition: border 0.2s;
     }
-    .controls {
-      text-align: center;
-      margin-top: 20px;
+    .wallet-section button {
+      background: #b30000;
+      color: #ffd700;
+      border: 1.5px solid #ffd700;
+      cursor:pointer;
+      font-weight:600;
+      transition: background 0.18s;
     }
+    .wallet-section button:hover, .wallet-section select:focus {
+      background: #ff0000;
+      border: 1.5px solid #ffd700;
+    }
+    #wallet-address {margin-top: 12px;font-size: 1.08em;}
+    footer p {text-align:center; margin:2.2em 0 0.2em 0; color:#ffcc70; font-size:1em;}
   </style>
+  <!-- Wallet/Chain JS deps -->
+  <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.30.2/lib/index.iife.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+  <script src="https://unpkg.com/cardano-dapp-connector/dist/index.js"></script>
 </head>
 <body>
-  <a href="/">⬅ Back</a>
-  <h2 style="text-align:center;">🖼 Multi-Chain NFT Viewer</h2>
-
-  <!-- Controls -->
-  <div class="controls">
-    <label for="chain-select">Select Blockchain:</label>
+  <a href="/" style="margin-left:13px;">⬅ Back</a>
+  <h2>🖼 Multi-Chain Layered NFT Viewer</h2>
+  <!-- Sleek rewards bar -->
+  <div class="rewards-bar-outer">
+    <div class="rewards-bar" id="rewards-bar"></div>
+  </div>
+  <!-- NFT grid -->
+  <div class="nft-grid" id="nft-grid"></div>
+  <!-- Wallet Connect Section -->
+  <section class="wallet-section">
+    <label for="chain-select">Chain:</label>
     <select id="chain-select">
       <option value="solana">Solana (Phantom)</option>
       <option value="ethereum">Ethereum (MetaMask)</option>
       <option value="bsc">BNB Chain (MetaMask)</option>
       <option value="cardano">Cardano (Nami/Eternl)</option>
+      <option value="zorg">ZORG</option>
+      <option value="rednode">REDNODE</option>
     </select>
-
     <button id="connect-wallet">🔗 Connect Wallet</button>
-    <div id="wallet-address" style="margin-top: 10px;"></div>
-
-    <div id="filter-bar" style="display:none;">
-      <label for="collection-filter">Filter by Collection:</label>
-      <select id="collection-filter"><option value="all">All</option></select>
-    </div>
-  </div>
-
-  <div class="nft-grid" id="nft-grid"></div>
-
-  <!-- Dependencies -->
-  <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.30.2/lib/index.iife.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
-  <script src="https://unpkg.com/cardano-dapp-connector/dist/index.js"></script>
-
+    <button id="import-wallet">🔑 Import Wallet</button>
+    <input id="import-address" type="text" placeholder="Paste address and click Import" style="width:230px;display:none;" />
+    <div id="wallet-address"></div>
+  </section>
+  <!-- Dapps -->
+  <section class="dapp-list" id="dapps">
+    <article class="dapp-card"><h2>Voice Changer</h2><p>Real-time audio manipulation</p><a class="launch-button" href="/voice">Launch</a></article>
+    <article class="dapp-card"><h2>Quest Board</h2><p>Complete tasks, earn tokens</p><a class="launch-button" href="/quests">Launch</a></article>
+    <article class="dapp-card"><h2>NFT Mixer</h2><p>Blend tokens and NFTs into new forms</p><a class="launch-button" href="/mixer">Launch</a></article>
+    <article class="dapp-card"><h2>NFT Viewer</h2><p>Display owned NFTs</p><a class="launch-button" href="/nft">Launch</a></article>
+    <article class="dapp-card"><h2>Game Portal</h2><p>Play blockchain-based mini-game</p><a class="launch-button" href="/game">Launch</a></article>
+    <article class="dapp-card"><h2>Marketplace</h2><p>Buy/sell items with tokens</p><a class="launch-button" href="/marketplace">Launch</a></article>
+  </section>
+  <footer>
+    <p>© 2025 ChainES Labs — Red &amp; Gold Edition</p>
+  </footer>
   <script>
-    const connectBtn = document.getElementById("connect-wallet");
+    // -- Rewards bar --
+    const TRACKS = [
+      { id:'voice',  emoji:'🎤', label:"Voice",    supply: Math.floor(Math.random()*22+8) },
+      { id:'beat',   emoji:'🥁', label:"Beat",     supply: Math.floor(Math.random()*22+6) },
+      { id:'fx',     emoji:'✨', label:"FX",       supply: Math.floor(Math.random()*18+4) },
+      { id:'melody', emoji:'🎶', label:"Melody",   supply: Math.floor(Math.random()*16+3) },
+      { id:'bass',   emoji:'🎸', label:"Bass",     supply: Math.floor(Math.random()*14+5) },
+      { id:'custom', emoji:'🧩', label:"Custom",   supply: Math.floor(Math.random()*11+7) }
+    ];
+    function renderRewardsBar() {
+      const bar = document.getElementById('rewards-bar');
+      bar.innerHTML = '';
+      TRACKS.forEach(track => {
+        bar.innerHTML += `
+          <div class="reward-chip" tabindex="0">
+            <span class="emoji">${track.emoji}</span>
+            <span class="reward-label">${track.label}</span>
+            <span class="reward-live">${track.supply} Live</span>
+          </div>
+        `;
+      });
+    }
+    renderRewardsBar();
+    setInterval(() => {
+      TRACKS.forEach(t=>{
+        const mod = Math.random()>0.48 ? 1 : -1;
+        t.supply = Math.max(1, t.supply + mod*(Math.random()>0.6 ? 1 : 0));
+      });
+      renderRewardsBar();
+    }, 13000);
+
+    // -- NFT Viewer + Wallet connect logic --
     const chainSelect = document.getElementById("chain-select");
+    const connectBtn = document.getElementById("connect-wallet");
+    const importBtn = document.getElementById("import-wallet");
+    const importAddressInput = document.getElementById("import-address");
     const walletDisplay = document.getElementById("wallet-address");
     const nftGrid = document.getElementById("nft-grid");
-    const filterDropdown = document.getElementById("collection-filter");
-    const filterBar = document.getElementById("filter-bar");
-
-    let currentChain = "solana";
+    let currentChain = chainSelect.value;
     let loadedNFTs = [];
     let wallet = "";
 
     chainSelect.addEventListener("change", e => {
       currentChain = e.target.value;
+      wallet = "";
       walletDisplay.innerText = "";
       nftGrid.innerHTML = "";
-      filterBar.style.display = "none";
     });
 
     connectBtn.addEventListener("click", async () => {
-      if (currentChain === "solana") {
-        await connectPhantom();
-      } else if (["ethereum", "bsc"].includes(currentChain)) {
-        await connectMetamask(currentChain);
-      } else if (currentChain === "cardano") {
-        await connectCardano();
+      if (currentChain === "solana") await connectPhantom();
+      else if (["ethereum", "bsc"].includes(currentChain)) await connectMetamask(currentChain);
+      else if (currentChain === "cardano") await connectCardano();
+      else await connectCustom();
+    });
+    importBtn.addEventListener("click", ()=>{
+      importAddressInput.style.display = "inline-block";
+      importAddressInput.value = "";
+      importAddressInput.focus();
+    });
+    importAddressInput.addEventListener("keydown", e=>{
+      if(e.key==="Enter" && importAddressInput.value.trim()) {
+        wallet = importAddressInput.value.trim();
+        walletDisplay.innerText = `${currentChain.toUpperCase()} Wallet: ${wallet}`;
+        importAddressInput.style.display = "none";
+        loadNFTs(wallet, currentChain);
       }
     });
-
     async function connectPhantom() {
       if (window.solana?.isPhantom) {
         const resp = await window.solana.connect();
         wallet = resp.publicKey.toString();
         walletDisplay.innerText = `Solana Wallet: ${wallet}`;
         loadNFTs(wallet, 'solana');
-      } else {
-        alert("Phantom not found.");
-      }
+      } else { alert("Phantom not found."); }
     }
-
     async function connectMetamask(chain) {
       if (!window.ethereum) return alert("Metamask not found.");
       await window.ethereum.request({ method: 'eth_requestAccounts' });
@@ -120,7 +413,6 @@
       walletDisplay.innerText = `${chain.toUpperCase()} Wallet: ${wallet}`;
       loadNFTs(wallet, chain);
     }
-
     async function connectCardano() {
       const api = window.cardano?.nami || window.cardano?.eternl;
       if (!api) return alert("Install Nami or Eternl.");
@@ -129,106 +421,121 @@
       walletDisplay.innerText = `Cardano Wallet: ${wallet.slice(0, 60)}...`;
       loadNFTs(wallet, "cardano");
     }
-
+    async function connectCustom() {
+      wallet = prompt(`Enter your ${currentChain.toUpperCase()} wallet address:`);
+      if(wallet) {
+        walletDisplay.innerText = `${currentChain.toUpperCase()} Wallet: ${wallet}`;
+        loadNFTs(wallet, currentChain);
+      }
+    }
     async function loadNFTs(address, chain) {
       nftGrid.innerHTML = `<p>Loading from ${chain.toUpperCase()}...</p>`;
       try {
         let nfts = [];
-
         if (chain === "solana") {
           const res = await fetch(`https://api-mainnet.magiceden.io/v2/wallets/${address}/tokens?offset=0&limit=100`);
           nfts = await res.json();
         } else if (["ethereum", "bsc"].includes(chain)) {
-          const url = chain === "ethereum"
-            ? `https://api.opensea.io/api/v1/assets?owner=${address}`
-            : `https://deep-index.moralis.io/api/v2/${address}/nft?chain=bsc&format=decimal`;
-          const res = await fetch(url, {
-            headers: chain === "bsc" ? { "X-API-Key": "YOUR_MORALIS_API_KEY" } : {}
-          });
+          let url, headers = {};
+          if (chain === "ethereum") {
+            url = `https://api.opensea.io/api/v1/assets?owner=${address}&order_direction=desc&limit=50`;
+          } else {
+            url = `https://deep-index.moralis.io/api/v2/${address}/nft?chain=bsc&format=decimal`;
+            headers = { "X-API-Key": "YOUR_MORALIS_API_KEY" };
+          }
+          const res = await fetch(url, {headers});
           const data = await res.json();
           nfts = data.assets || data.result || [];
         } else if (chain === "cardano") {
-          nfts = [{ name: "Cardano NFT", image: "https://via.placeholder.com/300" }];
+          nfts = [{ name: "Cardano NFT", image: "https://via.placeholder.com/300", media: [] }];
+        } else if (["zorg","rednode"].includes(chain)) {
+          nfts = [
+            {
+              name: chain.toUpperCase()+" NFT",
+              image: "https://placehold.co/300x300/180/ffd700.png?text=" + chain.toUpperCase(),
+              video: "", audio: "", glb: "",
+              chain: chain
+            }
+          ];
         }
-
-        loadedNFTs = nfts;
-        renderNFTs(nfts);
-        populateCollectionFilter(nfts);
-
+        loadedNFTs = normalizeNFTs(nfts, chain);
+        renderNFTs(loadedNFTs);
       } catch (err) {
         console.error(err);
         nftGrid.innerHTML = "<p>Error loading NFTs.</p>";
       }
     }
-
+    function normalizeNFTs(nfts, chain) {
+      return nfts.map(nft => {
+        let image = nft.image || nft.metadata?.image || nft.animation_url || nft.image_url || "";
+        let video = nft.animation_url && nft.animation_url.endsWith(".mp4") ? nft.animation_url : nft.video || "";
+        let audio = nft.animation_url && nft.animation_url.endsWith(".mp3") ? nft.animation_url : nft.audio || "";
+        let glb = image.endsWith(".glb") ? image : (nft.glb || "");
+        if (nft.media && Array.isArray(nft.media)) {
+          nft.media.forEach(m=>{
+            if (m.uri.endsWith(".mp4")) video=m.uri;
+            else if (m.uri.endsWith(".mp3")) audio=m.uri;
+            else if (m.uri.endsWith(".glb")) glb=m.uri;
+          });
+        }
+        if (nft.animation_url) {
+          if (nft.animation_url.endsWith(".mp4")) video=nft.animation_url;
+          else if (nft.animation_url.endsWith(".mp3")) audio=nft.animation_url;
+          else if (nft.animation_url.endsWith(".glb")) glb=nft.animation_url;
+        }
+        return {
+          name: nft.name || nft.metadata?.name || "NFT",
+          image: resolveIpfs(image),
+          video: resolveIpfs(video),
+          audio: resolveIpfs(audio),
+          glb: resolveIpfs(glb),
+          chain: chain,
+          collection: nft.collection?.name || nft.collectionName || "Uncategorized",
+          price: nft.price || nft.listingPrice || nft.last_sale?.total_price || "",
+          url: nft.permalink || nft.external_url || "",
+          token_id: nft.token_id || nft.id || "",
+        };
+      });
+    }
     function renderNFTs(nfts) {
       nftGrid.innerHTML = "";
       if (!nfts.length) return nftGrid.innerHTML = "<p>No NFTs found.</p>";
-
       nfts.forEach(nft => {
-        const name = nft.name || nft.metadata?.name || "NFT";
-        const image = resolveIpfs(nft.image || nft.metadata?.image || nft.animation_url || nft.image_url || "");
-        const isGLB = image.endsWith(".glb");
-        const isVideo = image.endsWith(".mp4");
-        const isAudio = image.endsWith(".mp3");
-
         const card = document.createElement("div");
         card.className = "nft-card";
-
-        const media = isGLB
-          ? `<model-viewer src="${image}" auto-rotate camera-controls></model-viewer>`
-          : isVideo
-          ? `<video src="${image}" autoplay muted loop playsinline></video>`
-          : isAudio
-          ? `<audio src="${image}" controls></audio>`
-          : `<img src="${image}" alt="${name}" />`;
-
-        const price = nft.price || nft.listingPrice || "Not listed";
-        const marketUrl = nft.permalink || nft.external_url || "#";
-
+        let layers = `<div class="golden-window">`;
+        if(nft.video) layers += `<video src="${nft.video}" autoplay muted loop controls playsinline></video>`;
+        if(nft.glb) layers += `<model-viewer src="${nft.glb}" auto-rotate camera-controls style="height:180px;"></model-viewer>`;
+        if(nft.audio) layers += `<audio src="${nft.audio}" controls></audio>`;
+        if(nft.image && !nft.image.endsWith(".glb")) layers += `<img src="${nft.image}" alt="${nft.name}" />`;
+        layers += `</div>`;
+        const price = nft.price ? `<span>💲 ${nft.price}</span>` : "";
+        const chain = `<span>🪙 ${nft.chain?.toUpperCase()}</span>`;
+        const col = nft.collection ? `<br><small>${nft.collection}</small>` : "";
+        const btns = [];
+        if(nft.image && !nft.image.endsWith(".glb")) btns.push(`<a href="${nft.image}" download><button>⬇ Image</button></a>`);
+        if(nft.video) btns.push(`<a href="${nft.video}" download><button>⬇ Video</button></a>`);
+        if(nft.audio) btns.push(`<a href="${nft.audio}" download><button>⬇ Audio</button></a>`);
+        if(nft.glb) btns.push(`<a href="${nft.glb}" download><button>⬇ 3D</button></a>`);
+        if(nft.url) btns.push(`<a href="${nft.url}" target="_blank"><button>Marketplace</button></a>`);
+        btns.push(`<button onclick="transferNFT('${nft.token_id}')">Transfer</button>`);
         card.innerHTML = `
-          <p><strong>${name}</strong></p>
-          ${media}
-          <p>💲 ${price}</p>
-          <a href="${marketUrl}" target="_blank"><button>Marketplace</button></a>
-          <a href="${image}" download target="_blank"><button>⬇ Download</button></a>
-          <button onclick="transferNFT('${nft.token_id || nft.id}')">Transfer</button>
+          <h4>${nft.name}</h4>
+          ${layers}
+          <div class="price-chain">${price} ${chain} ${col}</div>
+          <div class="btn-row">${btns.join("")}</div>
         `;
         nftGrid.appendChild(card);
       });
     }
-
-    function populateCollectionFilter(nfts) {
-      const collections = [...new Set(nfts.map(n => n.collection?.name || n.collectionName || "Uncategorized"))];
-      if (collections.length <= 1) return;
-
-      filterBar.style.display = "block";
-      filterDropdown.innerHTML = '<option value="all">All</option>';
-      collections.forEach(name => {
-        const opt = document.createElement("option");
-        opt.value = name;
-        opt.innerText = name;
-        filterDropdown.appendChild(opt);
-      });
-    }
-
-    filterDropdown.onchange = () => {
-      const selected = filterDropdown.value;
-      const filtered = selected === "all"
-        ? loadedNFTs
-        : loadedNFTs.filter(n => (n.collection?.name || n.collectionName) === selected);
-      renderNFTs(filtered);
-    };
-
     function resolveIpfs(url) {
       return url?.startsWith("ipfs://")
         ? url.replace("ipfs://", "https://ipfs.io/ipfs/")
         : url;
     }
-
-    function transferNFT(tokenId) {
-      alert("Transfer NFT logic placeholder.\nToken ID: " + tokenId);
-    }
+    window.transferNFT = function(tokenId) {
+      alert("Transfer NFT logic placeholder.\nToken ID: " + tokenId + "\nAdd your Web3 or Solana/Cardano SDK code here.");
+    };
   </script>
 </body>
 </html>
