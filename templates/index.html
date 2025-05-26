@@ -22,6 +22,7 @@
     .field { margin:0.6rem 0;}
     input[type="number"], input[type="text"], select { width:75%; }
     .form-label { font-weight:bold; margin-bottom:0.2rem;}
+    footer {margin-top:3rem; font-size:1rem; color:#ffcc70;}
     @keyframes flash { 0%,100%{opacity:1;} 50%{opacity:0.2;} }
     #red-dot { animation: flash 1s infinite; }
     .dapp-list {
@@ -61,34 +62,6 @@
       display:none;
     }
     .utility-corner:hover { background: #ff0000; }
-
-    /* Footer DApp nav links */
-    .footer-link {
-      color: #ffd700;
-      background: #b30000;
-      padding: 0.6rem 1.4rem;
-      border-radius: 8px;
-      border: 2px solid #ffd700;
-      text-decoration: none;
-      font-weight: bold;
-      font-size: 1rem;
-      margin: 0.3rem 0;
-      transition: background 0.2s, color 0.2s;
-      display: inline-block;
-    }
-    .footer-link:hover {
-      background: #ff0000;
-      color: #fffde4;
-    }
-    footer nav {
-      margin-bottom: 0.7rem;
-      display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap;
-    }
-    footer {
-      margin-top:3rem;
-      font-size:1rem;
-      color:#ffcc70;
-    }
   </style>
 </head>
 <body>
@@ -183,18 +156,8 @@
       <p><a href="/subscriptions" style="color:#ffd700; text-decoration:none;">🔔 Subscription Manager</a></p>
       <button onclick="document.getElementById('utility-panel').style.display='none';" style="margin-top:0.5rem; padding:0.4rem 1rem; background:#b30000; color:#ffd700; border:2px solid #ffd700; border-radius:6px; cursor:pointer;">Close</button>
     </div>
-    <!-- Footer with DApp navigation -->
     <footer>
-      <nav>
-        <a class="footer-link" href="/">Home</a>
-        <a class="footer-link" href="/voice">Voice Changer</a>
-        <a class="footer-link" href="/quests">Quest Board</a>
-        <a class="footer-link" href="/mixer">NFT Mixer</a>
-        <a class="footer-link" href="/nft">NFT Viewer</a>
-        <a class="footer-link" href="/game">Game Portal</a>
-        <a class="footer-link" href="/marketplace">Marketplace</a>
-      </nav>
-      <p style="margin-top:1rem;">© 2025 ChainES Labs — Red &amp; Gold Edition</p>
+      <p>© 2025 ChainES Labs — Red &amp; Gold Edition</p>
     </footer>
   </div>
   <script>
@@ -514,3 +477,4 @@
   </script>
 </body>
 </html>
+
