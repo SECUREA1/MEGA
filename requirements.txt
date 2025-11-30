@@ -1,5 +1,6 @@
 Flask
-gunicorn
+# Ensure the deployment runtime always has the WSGI server available.
+gunicorn==22.0.0
 flask-cors
 sounddevice
 numpy
