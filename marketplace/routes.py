@@ -3,17 +3,17 @@ import os
 import uuid
 import sqlite3
 
-marketplace_bp = Blueprint("marketplace", __name__, url_prefix="/marketplace")
+market_bp = Blueprint("marketplace", __name__, url_prefix="/marketplace")
 DB_PATH = os.path.join(os.getcwd(), 'database', 'admin.db')
 
 # === Route: Marketplace Page ===
-@marketplace_bp.route("/", methods=["GET"])
+@market_bp.route("/", methods=["GET"])
 def index():
     return render_template("marketplace.html")
 
 
 # === Route: Upload New Music Track (DB version) ===
-@marketplace_bp.route("/api/upload", methods=["POST"])
+@market_bp.route("/api/upload", methods=["POST"])
 def upload_track():
     title = request.form.get("title")
     wallet = request.form.get("wallet")
@@ -52,7 +52,7 @@ def upload_track():
 
 
 # === Route: Get Marketplace Items (DB version) ===
-@marketplace_bp.route("/api/items", methods=["GET"])
+@market_bp.route("/api/items", methods=["GET"])
 def get_items():
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
@@ -74,7 +74,7 @@ def get_items():
 
 
 # === Route: Simulate Purchase ===
-@marketplace_bp.route("/api/purchase", methods=["POST"])
+@market_bp.route("/api/purchase", methods=["POST"])
 def purchase_item():
     data = request.json
     track_id = data.get("track_id")
